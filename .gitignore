@@ -39,6 +39,7 @@ htmlcov/
 frontend/node_modules/
 frontend/dist/
 frontend/dist-ssr/
+*.tsbuildinfo
 frontend/playwright-report/
 frontend/test-results/
 frontend/blob-report/
