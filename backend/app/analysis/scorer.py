@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 from app.analysis.schemas import (
     ClaimCheckResult,
     ExtractionResult,
@@ -32,18 +34,26 @@ def compute_score(
       - Bands are strictly: `High risk`, `Needs review`, `No major indicators found`.
     """
     claim_bonus = max(float(claim_check.score_adjustment), 0.0)
+    if not math.isfinite(claim_bonus):
+        claim_bonus = 0.0
+    safe_rule_score = min(max(float(rule_score), 0.0), 100.0) if math.isfinite(rule_score) else 0.0
     model_component: float | None = None
 
-    if model_output.available and model_output.probability is not None:
+    if (
+        model_output.available
+        and model_output.probability is not None
+        and math.isfinite(model_output.probability)
+        and 0.0 <= model_output.probability <= 1.0
+    ):
         model_component = round(model_output.probability * 100.0, 1)
         weight_sum = settings.rule_weight + settings.model_weight
         rw = settings.rule_weight / weight_sum if weight_sum > 0 else 0.6
         mw = settings.model_weight / weight_sum if weight_sum > 0 else 0.4
-        base_score = rw * rule_score + mw * model_component
+        base_score = rw * safe_rule_score + mw * model_component
     else:
         rw = 1.0
         mw = 0.0
-        base_score = rule_score
+        base_score = safe_rule_score
 
     total = min(max(base_score + claim_bonus, 0.0), 100.0)
 
@@ -71,7 +81,7 @@ def compute_score(
 
     return ScoreBreakdown(
         total_score=round(total, 1),
-        rule_score=round(rule_score, 1),
+        rule_score=round(safe_rule_score, 1),
         model_score_component=model_component,
         rule_weight=round(rw, 2),
         model_weight=round(mw, 2),

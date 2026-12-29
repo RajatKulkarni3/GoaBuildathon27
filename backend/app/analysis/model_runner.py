@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 from typing import Any
 
@@ -16,6 +17,8 @@ from app.analysis.schemas import (
     NearestExample,
     PermissionComparisonItem,
 )
+
+EXPECTED_MODEL_VERSION = "drebin215-v1"
 
 _cached_bundle: dict[str, Any] | None = None
 _cached_bundle_mtime: float | None = None
@@ -104,13 +107,50 @@ def run_model_inference(
             [],
         )
 
-    feature_names: list[str] = list(bundle["feature_names"])
-    feature_rules: dict[str, dict[str, Any]] = dict(bundle.get("feature_rules") or {})
+    # Fail closed on missing/mismatched model version or feature schema
+    version = str(bundle.get("model_version", ""))
+    feature_names_raw = bundle.get("feature_names")
+    feature_rules_raw = bundle.get("feature_rules")
+    if (
+        version != EXPECTED_MODEL_VERSION
+        or not isinstance(feature_names_raw, list)
+        or not feature_names_raw
+        or not isinstance(feature_rules_raw, dict)
+        or not all(str(n) in feature_rules_raw for n in feature_names_raw)
+    ):
+        return (
+            ModelOutput(
+                available=False,
+                note="Trained model artifact failed version/schema verification (fail-closed to rules only).",
+            ),
+            [],
+        )
+
+    feature_names: list[str] = [str(n) for n in feature_names_raw]
+    feature_rules: dict[str, dict[str, Any]] = dict(feature_rules_raw)
     vec = vectorize_extraction(extraction, feature_names, feature_rules)
     x = vec.reshape(1, -1)
 
-    model = bundle["calibrated_model"]
-    prob = float(model.predict_proba(x)[0, 1])
+    try:
+        model = bundle["calibrated_model"]
+        prob = float(model.predict_proba(x)[0, 1])
+    except Exception:
+        return (
+            ModelOutput(
+                available=False,
+                note="Trained model could not score this input safely (fail-closed to rules only).",
+            ),
+            [],
+        )
+
+    if not math.isfinite(prob) or prob < 0.0 or prob > 1.0:
+        return (
+            ModelOutput(
+                available=False,
+                note="Model returned an invalid probability (NaN/out of range); fell back to rules only.",
+            ),
+            [],
+        )
 
     # SHAP / linear contribution explanation (model influence, NOT proof of malicious behaviour)
     contributions: list[FeatureContribution] = []

@@ -11,10 +11,42 @@ CRITICAL SAFETY RULES:
 from __future__ import annotations
 
 import json
+import re
 from typing import Any
 
 from app.analysis.schemas import ClaimCheckResult, ExplanationOutput, Finding, ScoreBreakdown
 from app.core.config import Settings
+
+# Strict safety-claim blocklist rejecting phrases that imply an app is safe/harmless/verified.
+_UNSAFE_SAFETY_CLAIM_RE = re.compile(
+    r"\b("
+    r"safe\s+to\s+install|"
+    r"looks\s+safe|"
+    r"seems\s+safe|"
+    r"appears\s+safe|"
+    r"completely\s+safe|"
+    r"totally\s+safe|"
+    r"100%\s*safe|"
+    r"is\s+safe|"
+    r"are\s+safe|"
+    r"app\s+is\s+harmless|"
+    r"harmless|"
+    r"verified\s+genuine|"
+    r"not\s+malicious|"
+    r"no\s+risk|"
+    r"zero\s+risk|"
+    r"completely\s+fine|"
+    r"is\s+trusted|"
+    r"trusted\s+app"
+    r")\b",
+    re.IGNORECASE,
+)
+
+
+def contains_forbidden_safety_claim(text: str) -> bool:
+    """Return True if text implies an app is safe, harmless, or verified genuine."""
+    return bool(_UNSAFE_SAFETY_CLAIM_RE.search(text))
+
 
 OFFICIAL_STORE_REMINDER = (
     "Never install apps received through WhatsApp, SMS, email, or chat links. "
@@ -185,12 +217,8 @@ def explain_result(
 
         if not text:
             return template
-        # Safety guardrail: reject LLM output that calls the app "safe"
-        if (
-            " is safe" in text.lower()
-            or "completely safe" in text.lower()
-            or "100% safe" in text.lower()
-        ):
+        # Safety guardrail: reject LLM output that implies the app is safe/harmless/genuine
+        if contains_forbidden_safety_claim(text):
             return template.model_copy(update={"provider": "gemini_fallback_template"})
 
         return template.model_copy(
