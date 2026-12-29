@@ -9,7 +9,12 @@ services:
     environment:
       HOST: "0.0.0.0"
       PORT: "8000"
+      DATABASE_URL: "sqlite:////app/data/apkrisk.db"
+      UPLOAD_DIR: "/app/uploads"
       CORS_ORIGINS: "http://localhost,https://localhost,http://127.0.0.1"
+    volumes:
+      - vigil_data:/app/data
+      - ./models:/app/models:ro
     healthcheck:
       test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
       interval: 15s
@@ -19,5 +24,9 @@ services:
     read_only: true
     tmpfs:
       - /tmp
+      - /app/uploads:uid=10001,gid=10001,mode=0700
     security_opt:
       - no-new-privileges:true
+
+volumes:
+  vigil_data:

@@ -82,6 +82,26 @@ def validate_apk_file(path: Path, filename: str, settings: Settings) -> Validati
         )
 
     try:
+        # Guard against NUL bytes in raw ZIP central directory filenames
+        # (Python's zipfile truncates at \x00 on read; bounded tail read avoids buffering 100 MB in RAM).
+        with path.open("rb") as fh:
+            tail_len = min(file_size, 8 * 1024 * 1024)
+            fh.seek(file_size - tail_len)
+            raw_tail = fh.read(tail_len)
+        pos = 0
+        while True:
+            idx = raw_tail.find(b"PK\x01\x02", pos)
+            if idx == -1 or idx + 46 > len(raw_tail):
+                break
+            fname_len = int.from_bytes(raw_tail[idx + 28 : idx + 30], "little")
+            raw_fname = raw_tail[idx + 46 : idx + 46 + fname_len]
+            if b"\x00" in raw_fname:
+                raise ValidationError(
+                    "This file contains unsafe folder paths and was stopped for safety.",
+                    "path_traversal",
+                )
+            pos = idx + 46 + fname_len
+
         with zipfile.ZipFile(path, "r") as zf:
             infos = zf.infolist()
             entry_count = len(infos)
@@ -97,15 +117,29 @@ def validate_apk_file(path: Path, filename: str, settings: Settings) -> Validati
                 )
 
             uncompressed_total = 0
+            actual_read_total = 0
             has_manifest = False
             dex_count = 0
             native_lib_count = 0
+            seen_names: set[str] = set()
 
             for info in infos:
+                # Inspect raw entry filename bytes (defeats parsers that truncate at NUL)
                 if _is_unsafe_zip_path(info.filename):
                     raise ValidationError(
                         "This file contains unsafe folder paths and was stopped for safety.",
                         "path_traversal",
+                    )
+                if info.filename in seen_names:
+                    raise ValidationError(
+                        "This file contains duplicate inner entries and was stopped for safety.",
+                        "duplicate_entry",
+                    )
+                seen_names.add(info.filename)
+                if info.flag_bits & 0x1:
+                    raise ValidationError(
+                        "This file contains password-protected inner entries that cannot be inspected safely.",
+                        "encrypted_entry",
                     )
                 if info.file_size < 0 or info.compress_size < 0:
                     raise ValidationError(
@@ -141,12 +175,39 @@ def validate_apk_file(path: Path, filename: str, settings: Settings) -> Validati
                 elif lower_name.startswith("lib/") and lower_name.endswith(".so"):
                     native_lib_count += 1
 
-            # Verify archive central directory/CRC integrity lightly (test first bad entry only if small)
+            # Verify archive central directory/CRC integrity lightly and guard against false declared sizes
             if not has_manifest:
                 raise ValidationError(
                     "This file is a ZIP archive, not an Android app (AndroidManifest.xml is missing).",
                     "missing_manifest",
                 )
+
+            # Sample-stream entry sizes to defeat spoofed header sizes (bounded by max_uncompressed_bytes)
+            for info in infos:
+                if info.is_dir():
+                    continue
+                with zf.open(info, "r") as stream:
+                    entry_actual = 0
+                    while True:
+                        chunk = stream.read(65536)
+                        if not chunk:
+                            break
+                        entry_actual += len(chunk)
+                        actual_read_total += len(chunk)
+                        if actual_read_total > settings.max_uncompressed_bytes:
+                            raise ValidationError(
+                                f"This file expands beyond the {settings.max_uncompressed_mb} MB safety limit "
+                                "(possible ZIP bomb / spoofed size header) and was stopped.",
+                                "zip_bomb",
+                            )
+                        if info.compress_size > 0 and entry_actual > 1_048_576:
+                            actual_ratio = entry_actual / info.compress_size
+                            if actual_ratio > settings.max_compression_ratio:
+                                raise ValidationError(
+                                    "Actual decompressed ratio exceeded safety limit (possible ZIP bomb).",
+                                    "zip_bomb",
+                                )
+            uncompressed_total = max(uncompressed_total, actual_read_total)
 
     except ValidationError:
         raise

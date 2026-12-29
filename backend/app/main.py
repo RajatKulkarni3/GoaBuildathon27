@@ -6,15 +6,18 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 
 from app.analysis.model_runner import load_model_metadata
+from app.analysis.pipeline import cleanup_leftover_uploads, recover_stuck_jobs
 from app.api.routes import router as api_router
 from app.api.schemas import HealthResponse
 from app.core.config import get_settings
 from app.db.session import init_db
+
+ALLOWED_HOSTS = {"localhost", "127.0.0.1", "::1", "testserver"}
 
 
 @asynccontextmanager
@@ -22,6 +25,8 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
     settings.upload_dir.mkdir(parents=True, exist_ok=True)
     init_db(settings.database_url)
+    cleanup_leftover_uploads(settings.upload_dir)
+    recover_stuck_jobs(settings.database_url)
     yield
 
 
@@ -34,6 +39,31 @@ app = FastAPI(
     ),
     lifespan=lifespan,
 )
+
+
+@app.middleware("http")
+async def protect_localhost_csrf_and_rebinding(request: Request, call_next):  # type: ignore[no-untyped-def]
+    """Block DNS rebinding and cross-site browser mutations targeting 127.0.0.1."""
+    settings = get_settings()
+    if not settings.wifi_mode:
+        host_header = request.headers.get("host", "").split(":", 1)[0].strip("[]").lower()
+        if host_header and host_header not in ALLOWED_HOSTS:
+            return JSONResponse(
+                status_code=403,
+                content={"detail": "Forbidden Host header (localhost-only mode)."},
+            )
+    if request.method in {"POST", "PUT", "PATCH", "DELETE"}:
+        origin = request.headers.get("origin", "").strip().rstrip("/")
+        if origin:
+            host_full = request.headers.get("host", "").strip().lower()
+            same_origin = origin.lower() in {f"http://{host_full}", f"https://{host_full}"}
+            if not same_origin and origin not in settings.cors_origins:
+                return JSONResponse(
+                    status_code=403,
+                    content={"detail": "Cross-origin state-changing request blocked."},
+                )
+    return await call_next(request)
+
 
 app.add_middleware(
     CORSMiddleware,

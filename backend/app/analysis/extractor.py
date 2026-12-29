@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import os
+import signal
 import subprocess
 import sys
 import zipfile
@@ -11,6 +13,8 @@ from pathlib import Path
 from app.analysis.deep_analysers import run_deep_analysis
 from app.analysis.schemas import ExtractionResult
 from app.core.config import Settings
+
+MAX_EXTRACTOR_STDOUT_BYTES = 16 * 1024 * 1024  # 16 MB stdout cap against runaway child output
 
 WORKER_SCRIPT = r"""
 import hashlib
@@ -210,8 +214,6 @@ def extract_with_androguard(apk_path: Path, callgraph_budget: float = 15.0) -> d
                 if len(classes) < 2500:
                     classes.add(cname)
                 for m in cls.get_methods():
-                    if len(method_api_map) >= 1500:
-                        break
                     code = m.get_code()
                     if code is None:
                         continue
@@ -219,15 +221,20 @@ def extract_with_androguard(apk_path: Path, callgraph_budget: float = 15.0) -> d
                     for ins in code.get_bc().get_instructions():
                         out = ins.get_output()
                         if "L" in out and "->" in out:
-                            # e.g. Ljava/lang/Runtime;->exec
                             token = out.split(",")[-1].strip()
                             if token.startswith("L") and "->" in token:
                                 sig = token.split("(")[0]
-                                if len(api_calls) < 4000:
+                                if len(api_calls) < 12000:
                                     api_calls.add(sig)
                                 if len(called) < 40:
                                     called.append(sig)
-                    if called:
+                        elif "L" in out and ";" in out:
+                            # Capture class references (const-class / new-instance / check-cast)
+                            for part in out.split(","):
+                                p = part.strip()
+                                if p.startswith("L") and p.endswith(";") and "/" in p and len(api_calls) < 12000:
+                                    api_calls.add(p)
+                    if called and len(method_api_map) < 1500:
                         method_api_map[f"{cname}->{m.get_name()}"] = sorted(set(called))
 
             # Scan printable strings in DEX for URLs/commands
@@ -242,13 +249,21 @@ def extract_with_androguard(apk_path: Path, callgraph_budget: float = 15.0) -> d
                         domains.add(m_dom.group(1).decode("ascii", "ignore").lower())
                 low_s = s.lower()
                 for cmd in command_candidates:
-                    if low_s == cmd or low_s.startswith(cmd + " "):
+                    if cmd.startswith("/system/"):
+                        if cmd in low_s:
+                            commands.add(cmd)
+                    elif low_s == cmd or low_s.startswith(cmd + " "):
                         commands.add(cmd)
         except Exception as exc:
             result["partial"] = True
             result["errors"].append(f"dex({dex_name}): {exc}")
 
-    result["api_calls"] = sorted(api_calls)[:3000]
+    # Prioritize Android/Java/Dalvik/Apache/crypto APIs before capping so alphabetical truncation never drops ML features
+    priority_prefixes = ("Landroid/", "Ljava/", "Ljavax/", "Ldalvik/", "Lorg/apache/")
+    sorted_apis = sorted(api_calls)
+    prioritized = [a for a in sorted_apis if a.startswith(priority_prefixes)]
+    others = [a for a in sorted_apis if not a.startswith(priority_prefixes)]
+    result["api_calls"] = (prioritized + others)[:6000]
     result["classes"] = sorted(classes)[:2500]
     result["commands"] = sorted(commands)
     result["urls"] = sorted(urls)[:100]
@@ -287,9 +302,10 @@ def _minimal_zip_fallback(apk_path: Path, error_note: str) -> ExtractionResult:
 
 
 def extract_apk(apk_path: Path, settings: Settings) -> ExtractionResult:
-    """Run Androguard extraction inside an isolated child process with a hard timeout."""
+    """Run Androguard extraction inside an isolated child process group with hard timeout & output cap."""
+    proc: subprocess.Popen[bytes] | None = None
     try:
-        proc = subprocess.run(
+        proc = subprocess.Popen(
             [
                 sys.executable,
                 "-c",
@@ -297,12 +313,18 @@ def extract_apk(apk_path: Path, settings: Settings) -> ExtractionResult:
                 str(apk_path),
                 str(settings.callgraph_timeout_seconds),
             ],
-            capture_output=True,
-            text=True,
-            timeout=settings.analyser_timeout_seconds,
-            check=False,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            start_new_session=True,
         )
+        stdout_bytes, stderr_bytes = proc.communicate(timeout=settings.analyser_timeout_seconds)
     except subprocess.TimeoutExpired:
+        if proc is not None:
+            try:
+                os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
+            except (OSError, ProcessLookupError):
+                proc.kill()
+            proc.communicate()
         return _minimal_zip_fallback(
             apk_path,
             f"Extraction timed out after {settings.analyser_timeout_seconds}s; partial result returned.",
@@ -310,13 +332,22 @@ def extract_apk(apk_path: Path, settings: Settings) -> ExtractionResult:
     except OSError as exc:
         return _minimal_zip_fallback(apk_path, f"Extractor subprocess failed to start: {exc}")
 
-    if proc.returncode != 0 or not proc.stdout.strip():
-        stderr_snippet = (proc.stderr or "").strip().splitlines()
+    if len(stdout_bytes) > MAX_EXTRACTOR_STDOUT_BYTES:
+        return _minimal_zip_fallback(
+            apk_path,
+            "Extractor output exceeded safety limit; partial result returned.",
+        )
+
+    stdout_text = stdout_bytes.decode("utf-8", errors="replace")
+    stderr_text = stderr_bytes.decode("utf-8", errors="replace")
+
+    if proc.returncode != 0 or not stdout_text.strip():
+        stderr_snippet = stderr_text.strip().splitlines()
         msg = stderr_snippet[-1][:240] if stderr_snippet else f"exit code {proc.returncode}"
         return _minimal_zip_fallback(apk_path, f"Androguard could not finish parsing ({msg}).")
 
     try:
-        raw = json.loads(proc.stdout.strip().splitlines()[-1])
+        raw = json.loads(stdout_text.strip().splitlines()[-1])
     except json.JSONDecodeError as exc:
         return _minimal_zip_fallback(apk_path, f"Extractor output could not be decoded: {exc}")
 

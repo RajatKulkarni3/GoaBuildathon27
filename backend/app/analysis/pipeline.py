@@ -32,13 +32,54 @@ from app.db.models import ScanRecord
 from app.db.session import get_engine
 
 
+def cleanup_leftover_uploads(upload_dir: Path) -> int:
+    """Remove any orphaned temporary upload files left behind after a crash or restart."""
+    if not upload_dir.is_dir():
+        return 0
+    removed = 0
+    for item in upload_dir.glob("tmp-*.upload"):
+        try:
+            if item.is_file():
+                item.unlink(missing_ok=True)
+                removed += 1
+        except OSError:
+            pass
+    return removed
+
+
+def recover_stuck_jobs(database_url: str) -> int:
+    """Mark jobs left in non-terminal states after a server restart as failed cleanly."""
+    from sqlmodel import select
+
+    stuck_states = ("queued", "validating", "extracting", "analysing", "scoring")
+    engine = get_engine(database_url)
+    recovered = 0
+    with Session(engine) as session:
+        rows = list(session.exec(select(ScanRecord)).all())
+        for row in rows:
+            if row.status in stuck_states:
+                row.status = "failed"
+                row.stage_label = "Interrupted by server restart"
+                row.error_message = (
+                    "The server restarted while checking this file. Please upload the file again."
+                )
+                row.updated_at = datetime.now(UTC)
+                session.add(row)
+                recovered += 1
+        if recovered:
+            session.commit()
+    return recovered
+
+
 def _update_status(
     session: Session,
     record: ScanRecord,
     status: str,
     stage_label: str,
     error_message: str | None = None,
-) -> None:
+) -> bool:
+    if session.get(ScanRecord, record.id) is None:
+        return False
     record.status = status
     record.stage_label = stage_label
     record.updated_at = datetime.now(UTC)
@@ -46,6 +87,7 @@ def _update_status(
         record.error_message = error_message
     session.add(record)
     session.commit()
+    return True
 
 
 def _build_network_graph(
@@ -187,16 +229,20 @@ def process_scan_job(
                 return
 
             try:
-                _update_status(
+                if not _update_status(
                     session, record, "validating", "Checking that the file is safe to open..."
-                )
+                ):
+                    return
                 validation = validate_apk_file(temp_path, filename, settings)
                 record.sha256 = validation.sha256
                 record.file_size_bytes = validation.file_size_bytes
                 session.add(record)
                 session.commit()
 
-                _update_status(session, record, "extracting", "Reading what the app asks to do...")
+                if not _update_status(
+                    session, record, "extracting", "Reading what the app asks to do..."
+                ):
+                    return
                 report = analyze_apk_file(
                     apk_path=temp_path,
                     filename=filename,
@@ -207,21 +253,26 @@ def process_scan_job(
                     precomputed_validation=validation,
                 )
 
-                record.status = "done"
-                record.stage_label = "Finished checking"
-                record.error_message = None
-                record.app_name = report.app_name
-                record.package_name = report.package_name
-                record.claimed_type = report.claim_check.claimed_type
-                record.score = report.score.total_score
-                record.rule_score = report.score.rule_score
-                record.model_probability = report.model.probability
-                record.band = report.score.band
-                record.partial_analysis = report.score.incomplete_parse_guard
-                record.duration_ms = report.duration_ms
-                record.report_json = report.model_dump_json()
-                record.updated_at = datetime.now(UTC)
-                session.add(record)
+                # Guard against scan deleted while background analysis was running
+                session.expire_all()
+                fresh = session.get(ScanRecord, scan_id)
+                if fresh is None:
+                    return
+                fresh.status = "done"
+                fresh.stage_label = "Finished checking"
+                fresh.error_message = None
+                fresh.app_name = report.app_name
+                fresh.package_name = report.package_name
+                fresh.claimed_type = report.claim_check.claimed_type
+                fresh.score = report.score.total_score
+                fresh.rule_score = report.score.rule_score
+                fresh.model_probability = report.model.probability
+                fresh.band = report.score.band
+                fresh.partial_analysis = report.score.incomplete_parse_guard
+                fresh.duration_ms = report.duration_ms
+                fresh.report_json = report.model_dump_json()
+                fresh.updated_at = datetime.now(UTC)
+                session.add(fresh)
                 session.commit()
 
             except ValidationError as exc:
