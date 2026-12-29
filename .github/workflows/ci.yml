@@ -16,7 +16,7 @@ jobs:
         with:
           version: "0.13.14"
           python-version: "3.12"
-      - run: uv sync --frozen --extra dev
+      - run: uv sync --frozen --extra dev --extra analysis --extra ml
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run pytest
