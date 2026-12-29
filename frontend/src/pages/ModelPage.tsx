@@ -126,7 +126,7 @@ export function ModelPage() {
         <section className="card p-5 flex flex-col gap-2">
           <h2 className="m-0 text-lg font-semibold">How does the threshold trade caught apps vs. false alarms?</h2>
           <p className="m-0 text-sm" style={{ color: "var(--ink-secondary)" }}>
-            Slide to inspect validation-set performance across probability thresholds.
+            Slide to inspect validation-set binary metrics across probability thresholds. Note: the selected offline threshold ({m.selected_threshold_val ?? 0.45}) evaluates this model only — it does <strong>not</strong> change the live weighted risk score (0.6×rules + 0.4×model×100; bands 35 and 70).
           </p>
           <input
             type="range"

@@ -109,4 +109,175 @@ describe("Vigil frontend", () => {
     renderApp("/history");
     expect(await screen.findByText("No past checks yet")).toBeTruthy();
   });
+
+  it("renders Connection page server settings and Wi-Fi warning", async () => {
+    renderApp("/connect");
+    expect(screen.getByRole("heading", { name: "Phone & computer connection" })).toBeTruthy();
+    expect(screen.getByText(/trusted home network/i)).toBeTruthy();
+  });
+
+  it("shows Expert-required notice when Analytics or Model visited while Expert is off", async () => {
+    renderApp("/analytics");
+    expect(screen.getByText(/Turn on Expert view/i)).toBeTruthy();
+    renderApp("/model");
+    expect(screen.getAllByText(/Turn on Expert view/i).length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("shows rules-only warning banner on Check page when model is unavailable", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.endsWith("/health")) {
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({
+                status: "ok",
+                service: "apk-risk-analyser",
+                version: "0.2.0",
+                stage: "B",
+                wifi_mode: false,
+                llm_enabled: false,
+                model_available: false,
+                sandbox_enabled: false,
+              }),
+              { status: 200, headers: { "Content-Type": "application/json" } },
+            ),
+          );
+        }
+        return mockFetch(url);
+      }),
+    );
+    renderApp("/");
+    expect(await screen.findByText(/Rules-only mode/i)).toBeTruthy();
+  });
+
+  it("renders ResultPage with Sample verdict, contradictions, details, and share fallback", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes("/api/scans/sample-wedding-scam")) {
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({
+                id: "sample-wedding-scam",
+                status: "done",
+                stage_label: "Sample report",
+                report: {
+                  id: "sample-wedding-scam",
+                  created_at: "2026-12-29T10:00:00Z",
+                  filename: "Wedding.apk (Sample)",
+                  is_sample: true,
+                  duration_ms: 12,
+                  score: {
+                    total_score: 88,
+                    rule_score: 90,
+                    model_score_component: 85,
+                    rule_weight: 0.6,
+                    model_weight: 0.4,
+                    claim_bonus: 10,
+                    band: "High risk",
+                    incomplete_parse_guard: false,
+                    hidden_code_guard: true,
+                    weights_note: "Starting weights.",
+                  },
+                  explanation: {
+                    provider: "template",
+                    headline: "Do not install this app",
+                    summary: "Strong warning signs.",
+                    top_reasons: ["Reads OTP messages."],
+                    next_steps: ["Delete the file."],
+                    official_store_reminder: "Always use the official app store.",
+                    share_summary: "Vigil check summary",
+                  },
+                  findings: [
+                    {
+                      id: "PERM_READ_SMS",
+                      title: "Can read SMS",
+                      plain_reason: "Reads OTPs",
+                      what_it_means: "Bank codes at risk.",
+                      severity: "high",
+                      points: 20,
+                      category: "sms",
+                      confidence: "high",
+                      is_combination: false,
+                      forces_high_risk: false,
+                      evidence: ["Permission: android.permission.READ_SMS"],
+                      lesson_id: "otp_theft",
+                    },
+                  ],
+                  claim_check: {
+                    claimed_type: "wedding_invite",
+                    claimed_label: "Wedding invite",
+                    contradictions: [
+                      {
+                        finding_id: "PERM_READ_SMS",
+                        capability_label: "read OTPs",
+                        sentence: "It claims to be a wedding invite, but it can read OTPs.",
+                      },
+                    ],
+                    score_adjustment: 5,
+                    note: "Mismatch note",
+                    proof_status: "not_run",
+                    proof_note: "Static only.",
+                  },
+                  model: {
+                    available: false,
+                    top_contributions: [],
+                    novelty_warning: true,
+                  },
+                  deep_analysis: {
+                    hidden_payloads_status: "ok",
+                    hidden_payloads: [],
+                    impersonation: { note: "No match" },
+                    reachability_status: "ok",
+                    reachable_paths: [],
+                    source_sink_status: "ok",
+                    source_sink_indicators: [],
+                    libraries: { app_classes: 10, library_classes: 40 },
+                  },
+                  sandbox: { enabled: false, status: "did_not_run", reason: "Disabled" },
+                  validation: { sha256: "abc123" },
+                },
+              }),
+              { status: 200, headers: { "Content-Type": "application/json" } },
+            ),
+          );
+        }
+        return mockFetch(url);
+      }),
+    );
+    renderApp("/result/sample-wedding-scam");
+    expect(await screen.findByText("Do not install this app")).toBeTruthy();
+    expect(screen.getByText(/Promise vs. Proof mismatch/i)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Show details" }));
+    expect(await screen.findByText(/Rules-only mode/i)).toBeTruthy();
+    expect(screen.getByText("Can read SMS")).toBeTruthy();
+  });
+
+  it("supports Android VigilShare confirmation and cancel cleanup", async () => {
+    const clearSpy = vi.fn();
+    (window as unknown as Record<string, unknown>).VigilShare = {
+      getPendingInfo: () => JSON.stringify({ name: "invite.apk", sizeBytes: 4096 }),
+      clearPending: clearSpy,
+      uploadPending: () => JSON.stringify({ error: "offline" }),
+    };
+    renderApp("/");
+    expect(await screen.findByText("Ready to check shared file?")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Cancel & delete copy/i }));
+    expect(clearSpy).toHaveBeenCalledTimes(1);
+    delete (window as unknown as Record<string, unknown>).VigilShare;
+  });
+
+  it("handles Tooltip open on click and close on Escape", async () => {
+    const { Tooltip } = await import("../src/components/Tooltip");
+    const { getByRole, queryByRole } = render(
+      <Tooltip label="?" content="Plain explanation here." />,
+    );
+    fireEvent.click(getByRole("button", { name: "?" }));
+    expect(queryByRole("tooltip")?.textContent).toContain("Plain explanation here.");
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(queryByRole("tooltip")).toBeNull();
+  });
 });

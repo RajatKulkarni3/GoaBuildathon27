@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { createPairingCode, exchangePairingCode, revokePairingToken } from "../api/client";
+import { QrCodeSvg } from "../components/QrCodeSvg";
 import { getMessages } from "../i18n";
 import { getPlatform } from "../platform";
 
@@ -142,17 +143,23 @@ export function ConnectionPage() {
 
         {pairingCode && (
           <div
-            className="rounded-lg border p-3 text-sm"
+            className="rounded-lg border p-4 text-sm flex flex-col sm:flex-row items-start sm:items-center gap-4"
             style={{
               backgroundColor: "var(--bg-surface)",
               borderColor: "var(--border-default)",
               color: "var(--ink-primary)",
             }}
           >
-            <p className="m-0 text-xs" style={{ color: "var(--ink-muted)" }}>
-              Single-use code (expires {codeExpires ? new Date(codeExpires).toLocaleTimeString() : "soon"}):
-            </p>
-            <p className="m-0 mt-1 font-mono-num text-xl font-bold tracking-wider">{pairingCode}</p>
+            <QrCodeSvg value={pairingCode} size={148} label="Single-use Wi-Fi pairing QR code" />
+            <div>
+              <p className="m-0 text-xs" style={{ color: "var(--ink-muted)" }}>
+                Single-use code (expires {codeExpires ? new Date(codeExpires).toLocaleTimeString() : "soon"}):
+              </p>
+              <p className="m-0 mt-1 font-mono-num text-xl font-bold tracking-wider">{pairingCode}</p>
+              <p className="m-0 mt-1 text-xs" style={{ color: "var(--ink-muted)" }}>
+                Scan locally or enter this text code as a fallback.
+              </p>
+            </div>
           </div>
         )}
 

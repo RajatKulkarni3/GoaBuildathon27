@@ -1,11 +1,27 @@
 import { useQuery } from "@tanstack/react-query";
-import { useRef, useState, type DragEvent } from "react";
+import { useEffect, useRef, useState, type DragEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
-import { fetchClaims, fetchSamples, fetchScanDetail, uploadBatchScans, uploadScan } from "../api/client";
+import { fetchClaims, fetchHealth, fetchSamples, fetchScanDetail, uploadBatchScans, uploadScan } from "../api/client";
 import { getMessages } from "../i18n";
 import { useAppState } from "../components/AppContext";
 import { BandIcon, getBandStyle, UploadIcon } from "../components/Icons";
+import { getPlatform } from "../platform";
+
+declare global {
+  interface Window {
+    VigilShare?: {
+      getPendingInfo: () => string;
+      clearPending: () => void;
+      uploadPending: (serverBaseUrl: string, authToken: string, claimedType: string) => string;
+    };
+  }
+}
+
+interface PendingShare {
+  name: string;
+  sizeBytes: number;
+}
 
 const t = getMessages("en");
 
@@ -23,9 +39,65 @@ export function CheckPage() {
   const [stageLabel, setStageLabel] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [batchStatus, setBatchStatus] = useState<string | null>(null);
+  const [pendingShare, setPendingShare] = useState<PendingShare | null>(null);
 
   const samplesQuery = useQuery({ queryKey: ["samples"], queryFn: fetchSamples });
   const claimsQuery = useQuery({ queryKey: ["claims"], queryFn: fetchClaims });
+  const healthQuery = useQuery({ queryKey: ["health", getPlatform().getServerBaseUrl() || "localhost"], queryFn: fetchHealth });
+
+  useEffect(() => {
+    const readInitial = () => {
+      try {
+        const raw = window.VigilShare?.getPendingInfo();
+        if (raw) setPendingShare(JSON.parse(raw) as PendingShare);
+      } catch {
+        // ignore malformed bridge JSON
+      }
+    };
+    readInitial();
+    const onShared = (ev: Event) => {
+      const detail = (ev as CustomEvent<PendingShare>).detail;
+      if (detail?.name) setPendingShare(detail);
+    };
+    const onSharedErr = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ message?: string }>).detail;
+      setErrorMsg(detail?.message || "Could not read shared file.");
+    };
+    window.addEventListener("vigil-shared-apk", onShared);
+    window.addEventListener("vigil-shared-apk-error", onSharedErr);
+    return () => {
+      window.removeEventListener("vigil-shared-apk", onShared);
+      window.removeEventListener("vigil-shared-apk-error", onSharedErr);
+    };
+  }, []);
+
+  async function confirmSharedUpload(): Promise<void> {
+    if (!window.VigilShare || !pendingShare) return;
+    setErrorMsg(null);
+    setBusy(true);
+    setStageLabel("Sending shared file safely to your computer...");
+    try {
+      const platform = getPlatform();
+      const rawResp = window.VigilShare.uploadPending(
+        platform.getServerBaseUrl() || "http://127.0.0.1:8000",
+        platform.getAuthToken() || "",
+        claimedType,
+      );
+      setPendingShare(null);
+      const parsed = JSON.parse(rawResp) as { id?: string; error?: string };
+      if (parsed.error || !parsed.id) throw new Error(parsed.error || "Shared upload failed.");
+      await pollUntilDone(parsed.id);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Could not upload shared file.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function cancelSharedUpload(): void {
+    window.VigilShare?.clearPending();
+    setPendingShare(null);
+  }
 
   async function pollUntilDone(scanId: string): Promise<void> {
     for (let i = 0; i < 90; i++) {
@@ -92,6 +164,43 @@ export function CheckPage() {
           {t.check.lead}
         </p>
       </div>
+
+      {healthQuery.data && !healthQuery.data.model_available && (
+        <div
+          role="status"
+          className="rounded-xl border p-3.5 text-sm"
+          style={{
+            backgroundColor: "var(--review-bg)",
+            borderColor: "var(--review-border)",
+            color: "var(--review-ink)",
+          }}
+        >
+          <strong>Rules-only mode:</strong> no trained ML model is loaded on the server. Checks still work using deterministic static rules. Run{" "}
+          <code>uv run python ml/download.py &amp;&amp; uv run python ml/prepare.py &amp;&amp; uv run python ml/train.py</code> to enable the model.
+        </div>
+      )}
+
+      {pendingShare && (
+        <div
+          role="dialog"
+          aria-label="Confirm shared app check"
+          className="card p-5 border-2 flex flex-col gap-3"
+          style={{ borderColor: "var(--accent-action)" }}
+        >
+          <p className="m-0 font-bold text-base">Ready to check shared file?</p>
+          <p className="m-0 text-sm" style={{ color: "var(--ink-secondary)" }}>
+            File: <strong>{pendingShare.name}</strong> ({(pendingShare.sizeBytes / 1024).toFixed(0)} KB). It will be sent to your computer for static checking and deleted afterwards — never installed.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => void confirmSharedUpload()} className="btn-primary px-5 text-sm">
+              Check this file
+            </button>
+            <button type="button" onClick={cancelSharedUpload} className="btn-secondary px-5 text-sm">
+              Cancel &amp; delete copy
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Main single calm upload card */}
       <div

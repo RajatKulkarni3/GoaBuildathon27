@@ -405,6 +405,13 @@ export function ResultPage() {
               </div>
             </div>
 
+            {!report.model?.available && (
+              <p className="m-0 rounded-lg border p-3 text-sm" style={{ backgroundColor: "var(--review-bg)", borderColor: "var(--review-border)", color: "var(--review-ink)" }}>
+                <strong>Rules-only mode:</strong> no trained ML model was found on this computer. Run{" "}
+                <code>uv run python ml/download.py &amp;&amp; uv run python ml/prepare.py &amp;&amp; uv run python ml/train.py</code>{" "}
+                to enable the Drebin-215 model.
+              </p>
+            )}
             {report.model?.novelty_warning && (
               <p className="m-0 rounded-lg border p-3 text-sm" style={{ backgroundColor: "var(--review-bg)", borderColor: "var(--review-border)", color: "var(--review-ink)" }}>
                 {t.result.noveltyWarning}
