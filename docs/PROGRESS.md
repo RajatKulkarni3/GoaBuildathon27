@@ -1,6 +1,13 @@
 # Vigil (APK Risk Analyser) — Progress Log
 
-Last updated: 2026-12-29
+Last updated: 2026-12-29 (branch `hardening`)
+
+## Hardening Run Summary (`hardening` branch — not merged to `main`)
+- Wrote [AUDIT.md](AUDIT.md) and [TEST_REPORT.md](TEST_REPORT.md).
+- Hardened `validator.py` (encrypted/duplicate/spoofed-size/raw-NUL checks), `extractor.py` (process-group kill, stdout cap, prioritized API list, `/system/` command matching), `pipeline.py` & `main.py` (startup cleanup, stuck job recovery, delete-mid-run guard, Host/Origin CSRF & DNS-rebinding defence), `scorer.py` (`NaN` sanitization), `model_runner.py` (version/schema/NaN fail-closed), `explainer.py` (widened safety filter), `security.py` (pairing rate limit), `Dockerfile` & `docker-compose.yml`.
+- Built streaming `MainActivity.java` `ACTION_SEND` share-to-scan bridge with cache cleanup and local `QrCodeSvg.tsx` for Wi-Fi pairing.
+- Tested 2 real official F-Droid benign APKs (`markor` & `fdroid`): caught and fixed `.woff` high-entropy false positive (`markor` dropped from `High risk 70.0` → `No major indicators found 13.2`).
+- Verification: `55/55` pytest (3x, **90%** line+branch coverage, `scorer.py` **100%/100%**, **6/6** mutants killed), `202/202` feature parity, `0` train/val/test leakage, `10/10` Vitest (3x), `4/4` Playwright + axe WCAG AA (3x), `make android-debug` green.
 
 ## Done
 - **Docs & Rules:** Synced `docs/MASTER_PROMPT.md`, `docs/SPEC.md`, `.agents/AGENTS.md`, `AGENTS.md`.
