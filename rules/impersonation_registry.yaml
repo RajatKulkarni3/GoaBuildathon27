@@ -1,0 +1,59 @@
+# Verified official app registry for impersonation checks.
+# NON-NEGOTIABLE RULE: Never invent certificate SHA-256 hashes or icon hashes.
+# Populate cert_sha256 only after verifying directly from an official source/APK and record source_url.
+
+version: 1
+note: >
+  Official Android package names are listed from public official store references.
+  Signing certificate SHA-256 hashes are intentionally null until verified directly from
+  official signed releases. Mismatched package names for matching brand names are still flagged.
+
+apps:
+  - brand: State Bank of India (YONO SBI)
+    package_name: com.sbi.lotusintouch
+    name_aliases: ["yono sbi", "sbi yono", "state bank of india"]
+    cert_sha256: null
+    icon_sha256: null
+    source_url: https://play.google.com/store/apps/details?id=com.sbi.lotusintouch
+
+  - brand: HDFC Bank
+    package_name: com.snapwork.hdfc
+    name_aliases: ["hdfc bank", "hdfc mobilebanking"]
+    cert_sha256: null
+    icon_sha256: null
+    source_url: https://play.google.com/store/apps/details?id=com.snapwork.hdfc
+
+  - brand: ICICI Bank (iMobile Pay)
+    package_name: com.csam.icici.bank.imobile
+    name_aliases: ["imobile pay", "icici bank", "icici mobile"]
+    cert_sha256: null
+    icon_sha256: null
+    source_url: https://play.google.com/store/apps/details?id=com.csam.icici.bank.imobile
+
+  - brand: DigiLocker
+    package_name: com.digilocker.android
+    name_aliases: ["digilocker"]
+    cert_sha256: null
+    icon_sha256: null
+    source_url: https://play.google.com/store/apps/details?id=com.digilocker.android
+
+  - brand: mParivahan
+    package_name: com.nic.mparivahan
+    name_aliases: ["mparivahan", "parivahan"]
+    cert_sha256: null
+    icon_sha256: null
+    source_url: https://play.google.com/store/apps/details?id=com.nic.mparivahan
+
+  - brand: UMANG
+    package_name: in.gov.umang.negd.g2c
+    name_aliases: ["umang"]
+    cert_sha256: null
+    icon_sha256: null
+    source_url: https://play.google.com/store/apps/details?id=in.gov.umang.negd.g2c
+
+  - brand: BHIM
+    package_name: in.org.npci.upiapp
+    name_aliases: ["bhim upi", "bhim app"]
+    cert_sha256: null
+    icon_sha256: null
+    source_url: https://play.google.com/store/apps/details?id=in.org.npci.upiapp

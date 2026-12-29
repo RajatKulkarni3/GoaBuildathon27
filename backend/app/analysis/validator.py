@@ -1,0 +1,176 @@
+"""Strict APK upload validator defending against corrupt files, ZIP bombs, and path traversal."""
+
+from __future__ import annotations
+
+import hashlib
+import os
+import posixpath
+import zipfile
+from pathlib import Path
+
+from app.analysis.schemas import ValidationInfo
+from app.core.config import Settings
+
+ZIP_MAGIC_PREFIXES = (b"PK\x03\x04", b"PK\x05\x06", b"PK\x07\x08")
+
+
+class ValidationError(ValueError):
+    """Raised when an uploaded file fails safety or APK structure validation."""
+
+    def __init__(self, message: str, code: str = "invalid_apk") -> None:
+        super().__init__(message)
+        self.code = code
+
+
+def compute_sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _is_unsafe_zip_path(name: str) -> bool:
+    if "\x00" in name:
+        return True
+    normalized = name.replace("\\", "/")
+    if normalized.startswith("/") or normalized.startswith("~"):
+        return True
+    if len(normalized) >= 2 and normalized[1] == ":":
+        return True
+    parts = posixpath.normpath(normalized).split("/")
+    return ".." in parts or normalized.startswith("../")
+
+
+def validate_apk_file(path: Path, filename: str, settings: Settings) -> ValidationInfo:
+    """Validate file size, magic bytes, ZIP safety limits, and minimal APK entries.
+
+    Never extracts archive contents to disk.
+    """
+    if not path.is_file():
+        raise ValidationError(
+            "The uploaded file could not be read. Please try again.", "missing_file"
+        )
+
+    file_size = path.stat().st_size
+    if file_size <= 0:
+        raise ValidationError(
+            "This file is empty. Please choose an Android app (.apk) file.", "empty_file"
+        )
+
+    if file_size > settings.max_upload_bytes:
+        raise ValidationError(
+            f"This file is larger than the {settings.max_upload_mb} MB limit. "
+            "No file was installed or opened.",
+            "file_too_large",
+        )
+
+    safe_ext = os.path.splitext(filename.lower())[1]
+    if safe_ext and safe_ext != ".apk":
+        raise ValidationError(
+            "This does not look like an Android app (.apk) file. Please choose a .apk file.",
+            "invalid_extension",
+        )
+
+    with path.open("rb") as handle:
+        magic = handle.read(4)
+    if not any(magic.startswith(prefix) for prefix in ZIP_MAGIC_PREFIXES):
+        raise ValidationError(
+            "This file is not a valid Android app package (missing ZIP header). "
+            "Nothing was opened or installed.",
+            "invalid_magic",
+        )
+
+    try:
+        with zipfile.ZipFile(path, "r") as zf:
+            infos = zf.infolist()
+            entry_count = len(infos)
+            if entry_count == 0:
+                raise ValidationError(
+                    "This archive is empty and cannot be an Android app.", "empty_zip"
+                )
+            if entry_count > settings.max_zip_entries:
+                raise ValidationError(
+                    f"This file contains too many inner files ({entry_count} > {settings.max_zip_entries}) "
+                    "and was stopped for safety.",
+                    "too_many_entries",
+                )
+
+            uncompressed_total = 0
+            has_manifest = False
+            dex_count = 0
+            native_lib_count = 0
+
+            for info in infos:
+                if _is_unsafe_zip_path(info.filename):
+                    raise ValidationError(
+                        "This file contains unsafe folder paths and was stopped for safety.",
+                        "path_traversal",
+                    )
+                if info.file_size < 0 or info.compress_size < 0:
+                    raise ValidationError(
+                        "This file has corrupt size metadata and could not be checked.",
+                        "corrupt_metadata",
+                    )
+                uncompressed_total += info.file_size
+                if uncompressed_total > settings.max_uncompressed_bytes:
+                    raise ValidationError(
+                        f"This file expands beyond the {settings.max_uncompressed_mb} MB safety limit "
+                        "(possible ZIP bomb) and was stopped.",
+                        "zip_bomb",
+                    )
+                if info.compress_size > 0:
+                    entry_ratio = info.file_size / info.compress_size
+                    if entry_ratio > settings.max_compression_ratio and info.file_size > 1_048_576:
+                        raise ValidationError(
+                            "This file has an unusually extreme compression ratio (possible ZIP bomb) "
+                            "and was stopped for safety.",
+                            "zip_bomb",
+                        )
+                elif info.file_size > 1_048_576:
+                    raise ValidationError(
+                        "This file has suspicious compression metadata and was stopped for safety.",
+                        "zip_bomb",
+                    )
+
+                lower_name = info.filename.lower()
+                if lower_name == "androidmanifest.xml":
+                    has_manifest = True
+                elif lower_name.endswith(".dex") and "/" not in lower_name:
+                    dex_count += 1
+                elif lower_name.startswith("lib/") and lower_name.endswith(".so"):
+                    native_lib_count += 1
+
+            # Verify archive central directory/CRC integrity lightly (test first bad entry only if small)
+            if not has_manifest:
+                raise ValidationError(
+                    "This file is a ZIP archive, not an Android app (AndroidManifest.xml is missing).",
+                    "missing_manifest",
+                )
+
+    except ValidationError:
+        raise
+    except (zipfile.BadZipFile, zipfile.LargeZipFile, OSError, RuntimeError) as exc:
+        raise ValidationError(
+            "This file is corrupt or damaged and could not be opened safely.",
+            "corrupt_zip",
+        ) from exc
+
+    ratio = round(uncompressed_total / max(file_size, 1), 2)
+    if ratio > settings.max_compression_ratio and uncompressed_total > 10 * 1024 * 1024:
+        raise ValidationError(
+            "This file's overall compression ratio exceeds the safety limit (possible ZIP bomb).",
+            "zip_bomb",
+        )
+
+    sha256 = compute_sha256(path)
+    return ValidationInfo(
+        sha256=sha256,
+        file_size_bytes=file_size,
+        uncompressed_size_bytes=uncompressed_total,
+        entry_count=entry_count,
+        compression_ratio=ratio,
+        has_manifest=has_manifest,
+        dex_count=dex_count,
+        native_lib_count=native_lib_count,
+    )

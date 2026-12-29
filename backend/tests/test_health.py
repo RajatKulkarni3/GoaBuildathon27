@@ -1,7 +1,10 @@
-"""Stage A smoke tests for the FastAPI shell."""
+"""Health, CORS, and basic API availability tests."""
+
+from pathlib import Path
 
 from fastapi.testclient import TestClient
 
+from app.db.session import init_db, reset_engines
 from app.main import app
 
 
@@ -9,18 +12,23 @@ def test_health_returns_ok() -> None:
     client = TestClient(app)
     response = client.get("/health")
     assert response.status_code == 200
-    assert response.json() == {
-        "status": "ok",
-        "service": "apk-risk-analyser",
-        "stage": "A",
-    }
+    body = response.json()
+    assert body["status"] == "ok"
+    assert body["service"] == "apk-risk-analyser"
+    assert body["stage"] == "B"
+    assert body["wifi_mode"] is False
+    assert body["llm_enabled"] is False
 
 
-def test_api_route_returns_404_in_stage_a() -> None:
-    client = TestClient(app)
-    response = client.get("/api/scans")
-    assert response.status_code == 404
-    assert "not implemented" in response.json()["detail"].lower()
+def test_api_scans_route_returns_200(monkeypatch, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
+    db_path = tmp_path / "health_test.db"
+    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{db_path}")
+    reset_engines()
+    init_db(f"sqlite:///{db_path}")
+    with TestClient(app) as client:
+        response = client.get("/api/scans")
+        assert response.status_code == 200
+        assert "items" in response.json()
 
 
 def test_cors_allows_localhost_only() -> None:

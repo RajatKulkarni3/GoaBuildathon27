@@ -1,3 +1,387 @@
-# Rule catalogue placeholder — not implemented (Stage A setup only).
-version: 0
-rules: []
+# Vigil (APK Risk Analyser) — Deterministic Static Rule Catalogue
+# Every rule maps directly to observable static evidence and cites official references.
+# Plain-language text is safe for non-technical users and is the ONLY text sent to an optional LLM.
+
+version: 1
+
+rules:
+  - id: PERM_READ_SMS
+    category: sms
+    severity: high
+    points: 20
+    match:
+      permission_any:
+        - android.permission.READ_SMS
+    title: Can read your text messages (SMS)
+    plain_reason: It can read your bank OTP and private text messages.
+    what_it_means: Scammers use SMS access to quietly steal one-time passwords sent by your bank or UPI app.
+    source_citation: Android Developers — Manifest.permission.READ_SMS (restricted permission)
+    lesson_id: otp_theft
+    lesson_title: Why fake apps ask for SMS access
+    lesson_body: Most real invitations, bill viewers, or delivery trackers never need to read your SMS inbox. One-time bank codes arrive by SMS; an app that reads them can help someone take over your account.
+
+  - id: PERM_RECEIVE_SMS
+    category: sms
+    severity: high
+    points: 18
+    match:
+      permission_any:
+        - android.permission.RECEIVE_SMS
+    title: Can watch incoming text messages
+    plain_reason: It can see new text messages the moment they arrive.
+    what_it_means: Incoming SMS alerts often contain bank OTP codes or login links.
+    source_citation: Android Developers — Manifest.permission.RECEIVE_SMS
+    lesson_id: otp_theft
+    lesson_title: Why fake apps watch incoming messages
+    lesson_body: Fraud apps listen for incoming bank texts and forward the 4–6 digit code to scammers before you even notice.
+
+  - id: PERM_SEND_SMS
+    category: sms
+    severity: high
+    points: 18
+    match:
+      permission_any:
+        - android.permission.SEND_SMS
+    title: Can send text messages from your phone
+    plain_reason: It can send texts using your SIM card without asking you.
+    what_it_means: Malicious apps may register banking apps, forward stolen OTPs, or spread scam links to your contacts.
+    source_citation: Android Developers — Manifest.permission.SEND_SMS
+    lesson_id: sms_forwarding
+    lesson_title: How SMS sending is abused
+    lesson_body: An app that sends SMS can forward stolen codes or message your friends from your own phone number, making the scam look trustworthy.
+
+  - id: PERM_ACCESSIBILITY
+    category: control
+    severity: high
+    points: 26
+    match:
+      flag_true: has_accessibility_service
+      permission_any:
+        - android.permission.BIND_ACCESSIBILITY_SERVICE
+    title: Asks for full screen reading and tap control
+    plain_reason: It asks for Accessibility power to read your screen and tap buttons for you.
+    what_it_means: Designed for people with disabilities, this permission lets an app see passwords you type and press 'Allow' or 'Pay' by itself.
+    source_citation: Google Android Accessibility Abuse Policy & CERT-In Android banking trojan advisories
+    lesson_id: accessibility_abuse
+    lesson_title: What Accessibility control lets an app do
+    lesson_body: Scammers tell victims to turn on Accessibility for 'verification'. Once enabled, the app can read everything on your screen and operate your banking apps behind your back.
+
+  - id: PERM_NOTIFICATION_LISTENER
+    category: otp
+    severity: high
+    points: 22
+    match:
+      flag_true: has_notification_listener
+      permission_any:
+        - android.permission.BIND_NOTIFICATION_LISTENER_SERVICE
+    title: Can read all your phone notifications
+    plain_reason: It can read every alert and bank OTP that pops up on your screen.
+    what_it_means: Even without SMS permission, notification access captures OTPs from SMS, WhatsApp, and email alerts.
+    source_citation: Android Developers — NotificationListenerService documentation
+    lesson_id: notification_access
+    lesson_title: Why notification access matters
+    lesson_body: Reading notifications lets an app quietly copy bank codes, payment alerts, and private chats while hiding them from you.
+
+  - id: PERM_OVERLAY
+    category: phishing
+    severity: high
+    points: 20
+    match:
+      flag_true: has_overlay_permission
+      permission_any:
+        - android.permission.SYSTEM_ALERT_WINDOW
+    title: Can draw screens over other apps
+    plain_reason: It can place a fake login screen directly on top of your real bank app.
+    what_it_means: Overlay access is commonly used in banking scams to trick you into typing your PIN or password into a lookalike popup.
+    source_citation: Android Developers — SYSTEM_ALERT_WINDOW / overlay security guidance
+    lesson_id: overlay_attacks
+    lesson_title: How fake popup screens work
+    lesson_body: When you open your real bank app, a scam app can draw an identical login screen over it to steal your password without leaving any obvious sign.
+
+  - id: PERM_INSTALL_PACKAGES
+    category: dropper
+    severity: high
+    points: 20
+    match:
+      flag_true: has_install_packages_permission
+      permission_any:
+        - android.permission.REQUEST_INSTALL_PACKAGES
+    title: Can ask to install other apps
+    plain_reason: It can try to install additional hidden apps on your phone.
+    what_it_means: Dropper apps look harmless at first and then quietly ask to install a second, malicious app.
+    source_citation: Android Developers — REQUEST_INSTALL_PACKAGES policy
+    lesson_id: dropper_apps
+    lesson_title: Why one fake app installs another
+    lesson_body: "Fraudsters sometimes split a scam into two steps: a tiny 'invitation' app downloads a second banking-theft app later."
+
+  - id: PERM_DEVICE_ADMIN
+    category: persistence
+    severity: high
+    points: 18
+    match:
+      flag_true: has_device_admin
+      permission_any:
+        - android.permission.BIND_DEVICE_ADMIN
+    title: Can lock down removal (Device Admin)
+    plain_reason: It asks for Device Admin control, which makes it much harder to uninstall.
+    what_it_means: Abusive apps request Device Admin so users cannot easily delete them after noticing suspicious activity.
+    source_citation: Android Developers — Device Administration API security notes
+    lesson_id: persistence
+    lesson_title: Why scam apps resist removal
+    lesson_body: If an app asks to be a Device Administrator when it is just a bill, KYC, or invite app, treat it as a strong warning sign.
+
+  - id: PERM_READ_CONTACTS
+    category: privacy
+    severity: medium
+    points: 8
+    match:
+      permission_any:
+        - android.permission.READ_CONTACTS
+    title: Can read your contacts list
+    plain_reason: It can read the names and phone numbers saved in your phone.
+    what_it_means: Scammers can use your contacts to impersonate you or send the same scam file to your family and friends.
+    source_citation: Android Developers — Manifest.permission.READ_CONTACTS
+    lesson_id: contacts_risk
+    lesson_title: Why contacts matter in APK scams
+    lesson_body: Many WhatsApp APK scams spread by forwarding themselves to everyone in a victim's address book.
+
+  - id: PERM_CALL_LOG
+    category: privacy
+    severity: medium
+    points: 10
+    match:
+      permission_any:
+        - android.permission.READ_CALL_LOG
+        - android.permission.PROCESS_OUTGOING_CALLS
+    title: Can read your call history
+    plain_reason: It can see who you called and who called you.
+    what_it_means: Call logs reveal your bank, workplace, and family contacts and are rarely needed by simple viewer apps.
+    source_citation: Android Developers — Manifest.permission.READ_CALL_LOG
+    lesson_id: call_log_risk
+    lesson_title: Restricted call history access
+    lesson_body: Google Play strictly limits call log access because unrelated apps can abuse it to profile victims or intercept bank verification calls.
+
+  - id: PERM_RECEIVE_BOOT
+    category: persistence
+    severity: low
+    points: 5
+    match:
+      permission_any:
+        - android.permission.RECEIVE_BOOT_COMPLETED
+      intent_any:
+        - android.intent.action.BOOT_COMPLETED
+    title: Starts automatically when your phone turns on
+    plain_reason: It runs automatically every time you restart your phone.
+    what_it_means: Many legitimate apps do this for reminders, though spyware also uses it to stay active silently.
+    source_citation: Android Developers — ACTION_BOOT_COMPLETED
+    lesson_id: persistence
+    lesson_title: Starting at boot
+    lesson_body: Starting automatically is only concerning when paired with risky permissions like SMS reading or Accessibility control.
+
+  - id: PERM_INTERNET
+    category: network
+    severity: info
+    points: 2
+    match:
+      permission_any:
+        - android.permission.INTERNET
+    title: Can connect to the internet
+    plain_reason: It can send and receive data over the internet.
+    what_it_means: Almost every normal app needs internet access, so this alone is not suspicious — only when paired with sensitive data access.
+    source_citation: Android Developers — Manifest.permission.INTERNET
+
+  - id: PERM_LOCATION
+    category: privacy
+    severity: low
+    points: 6
+    match:
+      permission_any:
+        - android.permission.ACCESS_FINE_LOCATION
+        - android.permission.ACCESS_COARSE_LOCATION
+    title: Can see your location
+    plain_reason: It can check your approximate or exact location.
+    what_it_means: Expected for maps or courier apps, unexpected for invitations or simple documents.
+    source_citation: Android Developers — Android location permissions
+
+  - id: PERM_CAMERA
+    category: privacy
+    severity: low
+    points: 6
+    match:
+      permission_any:
+        - android.permission.CAMERA
+    title: Can use your camera
+    plain_reason: It can take photos or video through your camera.
+    what_it_means: Normal for scanners and video calls; unusual for wedding invites or bill alerts.
+    source_citation: Android Developers — Manifest.permission.CAMERA
+
+  - id: PERM_RECORD_AUDIO
+    category: privacy
+    severity: medium
+    points: 10
+    match:
+      permission_any:
+        - android.permission.RECORD_AUDIO
+    title: Can record sound from your microphone
+    plain_reason: It can record audio through your phone microphone.
+    what_it_means: Unexpected for invitations, bills, or simple utility apps.
+    source_citation: Android Developers — Manifest.permission.RECORD_AUDIO
+
+  - id: DEEP_HIDDEN_PAYLOAD
+    category: obfuscation
+    severity: high
+    points: 24
+    match:
+      deep_flag: has_hidden_code_signals
+    title: Contains hidden or disguised code
+    plain_reason: It hides extra code or heavily encrypted files inside the app package.
+    what_it_means: Honest apps rarely hide extra Android code files inside images or assets; scammers do this to sneak past basic checks.
+    source_citation: OWASP Mobile Application Security (MASVS-RESILIENCE)
+    lesson_id: hidden_code
+    lesson_title: Why hidden code is a warning sign
+    lesson_body: When an app hides extra runnable files inside its assets or loads code later, static checks cannot see everything it might do. We never give such apps our lowest band.
+
+  - id: DEEP_IMPERSONATION
+    category: impersonation
+    severity: critical
+    points: 50
+    match:
+      deep_flag: impersonation_mismatch
+    title: Appears to imitate a genuine brand or official app
+    plain_reason: Its name or details resemble a known bank or official service, but its identity does not match.
+    what_it_means: Official banking and government apps are signed by the real organisation and distributed through official app stores.
+    source_citation: Official package verification & digital signature validation principle
+    lesson_id: impersonation
+    lesson_title: How lookalike apps trick people
+    lesson_body: Anyone can copy a bank's logo and name. Only the real developer can sign the app with the official cryptographic key.
+
+  - id: DEEP_SOURCE_SINK
+    category: data_flow
+    severity: medium
+    points: 14
+    match:
+      deep_flag: has_source_sink
+    title: Links private data APIs with sending APIs
+    plain_reason: The app contains code connecting sensitive data (like SMS) with sending channels (like the internet or outgoing SMS).
+    what_it_means: This is a heuristic indicator (not full taint proof) showing the app has both pieces needed to send private info elsewhere.
+    source_citation: Static heuristic indicator — source/sink co-occurrence (not full taint analysis)
+
+  - id: API_DYNAMIC_CODE
+    category: obfuscation
+    severity: medium
+    points: 12
+    match:
+      api_any:
+        - DexClassLoader
+        - InMemoryDexClassLoader
+    title: Can load extra program code later
+    plain_reason: It can download or load new hidden instructions after you install it.
+    what_it_means: This makes it harder to verify what the app will actually do tomorrow.
+    source_citation: Android Developers — Dynamic Code Loading security warning
+
+  - id: API_SHELL_EXEC
+    category: system
+    severity: medium
+    points: 12
+    match:
+      api_any:
+        - Ljava/lang/Runtime;->exec
+      command_any:
+        - su
+        - pm install
+        - /system/bin/sh
+    title: Can run system commands
+    plain_reason: It contains code that can run low-level phone commands.
+    what_it_means: Normal apps rarely run shell commands directly.
+    source_citation: Android security guidance on Runtime.exec usage
+
+combinations:
+  - id: COMBO_SMS_NETWORK
+    severity: critical
+    forces_high_risk: true
+    points: 45
+    all_of:
+      - rule_any: [PERM_READ_SMS, PERM_RECEIVE_SMS]
+      - rule_any: [PERM_SEND_SMS, PERM_INTERNET]
+    title: SMS reading combined with sending/internet access
+    plain_reason: It can both read your bank OTP messages and send them away over SMS or the internet.
+    what_it_means: This is the classic pattern used by OTP-stealing fraud apps distributed via WhatsApp and SMS.
+    source_citation: CERT-In & RBI advisories on malicious APK OTP forwarding (India)
+    lesson_id: otp_theft
+
+  - id: COMBO_ACCESSIBILITY_OVERLAY
+    severity: critical
+    forces_high_risk: true
+    points: 50
+    all_of:
+      - rule_any: [PERM_ACCESSIBILITY]
+      - rule_any: [PERM_OVERLAY]
+    title: Screen control combined with fake overlay screens
+    plain_reason: It can show a fake login screen over your bank app and tap buttons for you automatically.
+    what_it_means: Modern banking trojans combine Accessibility and overlays to hijack banking apps and approve transfers.
+    source_citation: Google Play Protect / Android Accessibility Service abuse advisories
+    lesson_id: accessibility_abuse
+
+  - id: COMBO_ACCESSIBILITY_SMS
+    severity: critical
+    forces_high_risk: true
+    points: 50
+    all_of:
+      - rule_any: [PERM_ACCESSIBILITY]
+      - rule_any: [PERM_READ_SMS, PERM_RECEIVE_SMS]
+    title: Screen control combined with SMS access
+    plain_reason: It can both control your screen and read your text messages including OTPs.
+    what_it_means: Together these powers give an app near-complete control over accounts verified by SMS.
+    source_citation: CERT-In advisories on Android banking trojans
+    lesson_id: accessibility_abuse
+
+  - id: COMBO_NOTIF_SMS_NET
+    severity: critical
+    forces_high_risk: true
+    points: 45
+    all_of:
+      - rule_any: [PERM_NOTIFICATION_LISTENER]
+      - rule_any: [PERM_READ_SMS, PERM_RECEIVE_SMS, PERM_INTERNET]
+    title: Notification reading combined with SMS or internet
+    plain_reason: It can silently capture OTP alerts from your notifications and send them elsewhere.
+    what_it_means: Notification listeners can intercept bank codes even without direct SMS inbox permission.
+    source_citation: OWASP MASVS & Android NotificationListenerService abuse patterns
+    lesson_id: notification_access
+
+  - id: COMBO_INSTALL_RISKY
+    severity: critical
+    forces_high_risk: true
+    points: 45
+    all_of:
+      - rule_any: [PERM_INSTALL_PACKAGES]
+      - rule_any: [PERM_OVERLAY, PERM_READ_SMS, PERM_RECEIVE_SMS, PERM_ACCESSIBILITY]
+    title: App installer combined with high-risk powers
+    plain_reason: It asks to install other apps while also holding sensitive screen or OTP powers.
+    what_it_means: This matches the dropper pattern used to deliver secondary fraud apps after installation.
+    source_citation: Android Security Blog — dropper & unknown-source APK threats
+    lesson_id: dropper_apps
+
+  - id: COMBO_HIDDEN_PAYLOAD_NET
+    severity: critical
+    forces_high_risk: true
+    points: 45
+    all_of:
+      - rule_any: [DEEP_HIDDEN_PAYLOAD]
+      - rule_any: [PERM_INTERNET, PERM_SEND_SMS]
+    title: Hidden code combined with network or SMS sending
+    plain_reason: It hides extra code inside the package and can also communicate over the internet or SMS.
+    what_it_means: Concealed code with external communication strongly warrants refusing installation.
+    source_citation: OWASP Mobile Application Security (MASVS-RESILIENCE)
+    lesson_id: hidden_code
+
+  - id: COMBO_IMPERSONATION
+    severity: critical
+    forces_high_risk: true
+    points: 60
+    all_of:
+      - rule_any: [DEEP_IMPERSONATION]
+    title: Brand or official app impersonation mismatch
+    plain_reason: It looks like a known official bank or government app, but its identity does not match.
+    what_it_means: Never install an app that imitates a bank or government portal outside the official app store.
+    source_citation: Official developer signing verification guidance
+    lesson_id: impersonation

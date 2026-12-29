@@ -11,6 +11,7 @@ dependencies = [
     "pydantic==2.14.4",
     "sqlmodel==0.0.50",
     "pyyaml==6.0.4",
+    "python-multipart>=0.0.20,<1.0",
 ]
 
 [project.optional-dependencies]
@@ -32,6 +33,9 @@ dev = [
     "ruff==0.17.7",
 ]
 
+[project.scripts]
+apkrisk = "app.cli.main:main"
+
 [build-system]
 requires = ["hatchling>=1.25"]
 build-backend = "hatchling.build"
@@ -46,6 +50,11 @@ src = ["backend", "ml"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"backend/app/api/routes.py" = ["B008"]
+"backend/app/core/security.py" = ["B008"]
 
 [tool.pytest.ini_options]
 testpaths = ["backend/tests"]

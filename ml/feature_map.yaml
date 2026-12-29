@@ -1,3 +1,856 @@
-# Feature map placeholder — not implemented (Stage A setup only).
-version: 0
-columns: []
+version: 1
+dataset: Drebin-215 (Yerima et al., Figshare 5854653, 2010-2012)
+total_source_columns: 215
+kept_count: 202
+dropped_count: 13
+dropped_percent: 6.05
+columns:
+- name: transact
+  type: api
+  pattern: ->transact
+  label: transact
+- name: onServiceConnected
+  type: api
+  pattern: ->onServiceConnected
+  label: onServiceConnected
+- name: bindService
+  type: api
+  pattern: ->bindService
+  label: bindService
+- name: attachInterface
+  type: api
+  pattern: ->attachInterface
+  label: attachInterface
+- name: ServiceConnection
+  type: api
+  pattern: Landroid/content/ServiceConnection;
+  label: ServiceConnection
+- name: android.os.Binder
+  type: api
+  pattern: Landroid/os/Binder;
+  label: android.os.Binder
+- name: SEND_SMS
+  type: permission
+  pattern: android.permission.SEND_SMS
+  label: Send Sms
+- name: Ljava.lang.Class.getCanonicalName
+  type: api
+  pattern: Ljava/lang/Class;->getCanonicalName
+  label: Ljava.lang.Class.getCanonicalName
+- name: Ljava.lang.Class.getMethods
+  type: api
+  pattern: Ljava/lang/Class;->getMethods
+  label: Ljava.lang.Class.getMethods
+- name: Ljava.lang.Class.cast
+  type: api
+  pattern: Ljava/lang/Class;->cast
+  label: Ljava.lang.Class.cast
+- name: Ljava.net.URLDecoder
+  type: api
+  pattern: Ljava/net/URLDecoder;
+  label: Ljava.net.URLDecoder
+- name: android.content.pm.Signature
+  type: api
+  pattern: Landroid/content/pm/Signature;
+  label: android.content.pm.Signature
+- name: android.telephony.SmsManager
+  type: api
+  pattern: Landroid/telephony/SmsManager;
+  label: android.telephony.SmsManager
+- name: READ_PHONE_STATE
+  type: permission
+  pattern: android.permission.READ_PHONE_STATE
+  label: Read Phone State
+- name: getBinder
+  type: api
+  pattern: ->getBinder
+  label: getBinder
+- name: Ljava.lang.Class.getField
+  type: api
+  pattern: Ljava/lang/Class;->getField
+  label: Ljava.lang.Class.getField
+- name: Landroid.content.Context.unregisterReceiver
+  type: api
+  pattern: ->unregisterReceiver
+  label: Landroid.content.Context.unregisterReceiver
+- name: GET_ACCOUNTS
+  type: permission
+  pattern: android.permission.GET_ACCOUNTS
+  label: Get Accounts
+- name: RECEIVE_SMS
+  type: permission
+  pattern: android.permission.RECEIVE_SMS
+  label: Receive Sms
+- name: Ljava.lang.Class.getDeclaredField
+  type: api
+  pattern: Ljava/lang/Class;->getDeclaredField
+  label: Ljava.lang.Class.getDeclaredField
+- name: READ_SMS
+  type: permission
+  pattern: android.permission.READ_SMS
+  label: Read Sms
+- name: getCallingUid
+  type: api
+  pattern: ->getCallingUid
+  label: getCallingUid
+- name: Ljavax.crypto.spec.SecretKeySpec
+  type: api
+  pattern: Ljavax/crypto/spec/SecretKeySpec;
+  label: Ljavax.crypto.spec.SecretKeySpec
+- name: android.intent.action.BOOT_COMPLETED
+  type: intent
+  pattern: android.intent.action.BOOT_COMPLETED
+  label: Boot Completed
+- name: USE_CREDENTIALS
+  type: permission
+  pattern: android.permission.USE_CREDENTIALS
+  label: Use Credentials
+- name: MANAGE_ACCOUNTS
+  type: permission
+  pattern: android.permission.MANAGE_ACCOUNTS
+  label: Manage Accounts
+- name: android.content.pm.PackageInfo
+  type: api
+  pattern: Landroid/content/pm/PackageInfo;
+  label: android.content.pm.PackageInfo
+- name: TelephonyManager.getLine1Number
+  type: api
+  pattern: Landroid/telephony/TelephonyManager;->getLine1Number
+  label: TelephonyManager.getLine1Number
+- name: DexClassLoader
+  type: api
+  pattern: Ldalvik/system/DexClassLoader;
+  label: DexClassLoader
+- name: HttpGet.init
+  type: api
+  pattern: Lorg/apache/http/client/methods/HttpGet;-><init>
+  label: HttpGet.init
+- name: Ljava.lang.Class.getMethod
+  type: api
+  pattern: Ljava/lang/Class;->getMethod
+  label: Ljava.lang.Class.getMethod
+- name: System.loadLibrary
+  type: api
+  pattern: Ljava/lang/System;->loadLibrary
+  label: System.loadLibrary
+- name: Ljavax.crypto.Cipher
+  type: api
+  pattern: Ljavax/crypto/Cipher;
+  label: Ljavax.crypto.Cipher
+- name: WRITE_SMS
+  type: permission
+  pattern: android.permission.WRITE_SMS
+  label: Write Sms
+- name: READ_SYNC_SETTINGS
+  type: permission
+  pattern: android.permission.READ_SYNC_SETTINGS
+  label: Read Sync Settings
+- name: AUTHENTICATE_ACCOUNTS
+  type: permission
+  pattern: android.permission.AUTHENTICATE_ACCOUNTS
+  label: Authenticate Accounts
+- name: android.telephony.gsm.SmsManager
+  type: api
+  pattern: Landroid/telephony/gsm/SmsManager;
+  label: android.telephony.gsm.SmsManager
+- name: WRITE_HISTORY_BOOKMARKS
+  type: permission
+  pattern: android.permission.WRITE_HISTORY_BOOKMARKS
+  label: Write History Bookmarks
+- name: TelephonyManager.getSubscriberId
+  type: api
+  pattern: Landroid/telephony/TelephonyManager;->getSubscriberId
+  label: TelephonyManager.getSubscriberId
+- name: mount
+  type: command
+  pattern: mount
+  label: 'Shell command: mount'
+- name: INSTALL_PACKAGES
+  type: permission
+  pattern: android.permission.INSTALL_PACKAGES
+  label: Install Packages
+- name: Runtime.getRuntime
+  type: api
+  pattern: Ljava/lang/Runtime;->getRuntime
+  label: Runtime.getRuntime
+- name: CAMERA
+  type: permission
+  pattern: android.permission.CAMERA
+  label: Camera
+- name: Ljava.lang.Object.getClass
+  type: api
+  pattern: Ljava/lang/Object;->getClass
+  label: Ljava.lang.Object.getClass
+- name: WRITE_SYNC_SETTINGS
+  type: permission
+  pattern: android.permission.WRITE_SYNC_SETTINGS
+  label: Write Sync Settings
+- name: READ_HISTORY_BOOKMARKS
+  type: permission
+  pattern: android.permission.READ_HISTORY_BOOKMARKS
+  label: Read History Bookmarks
+- name: Ljava.lang.Class.forName
+  type: api
+  pattern: Ljava/lang/Class;->forName
+  label: Ljava.lang.Class.forName
+- name: INTERNET
+  type: permission
+  pattern: android.permission.INTERNET
+  label: Internet
+- name: android.intent.action.PACKAGE_REPLACED
+  type: intent
+  pattern: android.intent.action.PACKAGE_REPLACED
+  label: Package Replaced
+- name: android.intent.action.SEND_MULTIPLE
+  type: intent
+  pattern: android.intent.action.SEND_MULTIPLE
+  label: Send Multiple
+- name: RECORD_AUDIO
+  type: permission
+  pattern: android.permission.RECORD_AUDIO
+  label: Record Audio
+- name: android.os.IBinder
+  type: api
+  pattern: Landroid/os/IBinder;
+  label: android.os.IBinder
+- name: NFC
+  type: permission
+  pattern: android.permission.NFC
+  label: Nfc
+- name: ACCESS_LOCATION_EXTRA_COMMANDS
+  type: permission
+  pattern: android.permission.ACCESS_LOCATION_EXTRA_COMMANDS
+  label: Access Location Extra Commands
+- name: URLClassLoader
+  type: api
+  pattern: Ljava/net/URLClassLoader;
+  label: URLClassLoader
+- name: WRITE_APN_SETTINGS
+  type: permission
+  pattern: android.permission.WRITE_APN_SETTINGS
+  label: Write Apn Settings
+- name: abortBroadcast
+  type: api
+  pattern: ->abortBroadcast
+  label: abortBroadcast
+- name: BIND_REMOTEVIEWS
+  type: permission
+  pattern: android.permission.BIND_REMOTEVIEWS
+  label: Bind Remoteviews
+- name: android.intent.action.TIME_SET
+  type: intent
+  pattern: android.intent.action.TIME_SET
+  label: Time Set
+- name: READ_PROFILE
+  type: permission
+  pattern: android.permission.READ_PROFILE
+  label: Read Profile
+- name: TelephonyManager.getDeviceId
+  type: api
+  pattern: Landroid/telephony/TelephonyManager;->getDeviceId
+  label: TelephonyManager.getDeviceId
+- name: MODIFY_AUDIO_SETTINGS
+  type: permission
+  pattern: android.permission.MODIFY_AUDIO_SETTINGS
+  label: Modify Audio Settings
+- name: getCallingPid
+  type: api
+  pattern: ->getCallingPid
+  label: getCallingPid
+- name: READ_SYNC_STATS
+  type: permission
+  pattern: android.permission.READ_SYNC_STATS
+  label: Read Sync Stats
+- name: BROADCAST_STICKY
+  type: permission
+  pattern: android.permission.BROADCAST_STICKY
+  label: Broadcast Sticky
+- name: android.intent.action.PACKAGE_REMOVED
+  type: intent
+  pattern: android.intent.action.PACKAGE_REMOVED
+  label: Package Removed
+- name: android.intent.action.TIMEZONE_CHANGED
+  type: intent
+  pattern: android.intent.action.TIMEZONE_CHANGED
+  label: Timezone Changed
+- name: WAKE_LOCK
+  type: permission
+  pattern: android.permission.WAKE_LOCK
+  label: Wake Lock
+- name: RECEIVE_BOOT_COMPLETED
+  type: permission
+  pattern: android.permission.RECEIVE_BOOT_COMPLETED
+  label: Receive Boot Completed
+- name: RESTART_PACKAGES
+  type: permission
+  pattern: android.permission.RESTART_PACKAGES
+  label: Restart Packages
+- name: Ljava.lang.Class.getPackage
+  type: api
+  pattern: Ljava/lang/Class;->getPackage
+  label: Ljava.lang.Class.getPackage
+- name: chmod
+  type: command
+  pattern: chmod
+  label: 'Shell command: chmod'
+- name: Ljava.lang.Class.getDeclaredClasses
+  type: api
+  pattern: Ljava/lang/Class;->getDeclaredClasses
+  label: Ljava.lang.Class.getDeclaredClasses
+- name: android.intent.action.ACTION_POWER_DISCONNECTED
+  type: intent
+  pattern: android.intent.action.ACTION_POWER_DISCONNECTED
+  label: Action Power Disconnected
+- name: android.intent.action.PACKAGE_ADDED
+  type: intent
+  pattern: android.intent.action.PACKAGE_ADDED
+  label: Package Added
+- name: PathClassLoader
+  type: api
+  pattern: Ldalvik/system/PathClassLoader;
+  label: PathClassLoader
+- name: TelephonyManager.getSimSerialNumber
+  type: api
+  pattern: Landroid/telephony/TelephonyManager;->getSimSerialNumber
+  label: TelephonyManager.getSimSerialNumber
+- name: Runtime.load
+  type: api
+  pattern: Ljava/lang/Runtime;->load
+  label: Runtime.load
+- name: TelephonyManager.getCallState
+  type: api
+  pattern: Landroid/telephony/TelephonyManager;->getCallState
+  label: TelephonyManager.getCallState
+- name: BLUETOOTH
+  type: permission
+  pattern: android.permission.BLUETOOTH
+  label: Bluetooth
+- name: READ_CALENDAR
+  type: permission
+  pattern: android.permission.READ_CALENDAR
+  label: Read Calendar
+- name: READ_CALL_LOG
+  type: permission
+  pattern: android.permission.READ_CALL_LOG
+  label: Read Call Log
+- name: SUBSCRIBED_FEEDS_WRITE
+  type: permission
+  pattern: android.permission.SUBSCRIBED_FEEDS_WRITE
+  label: Subscribed Feeds Write
+- name: READ_EXTERNAL_STORAGE
+  type: permission
+  pattern: android.permission.READ_EXTERNAL_STORAGE
+  label: Read External Storage
+- name: TelephonyManager.getSimCountryIso
+  type: api
+  pattern: Landroid/telephony/TelephonyManager;->getSimCountryIso
+  label: TelephonyManager.getSimCountryIso
+- name: sendMultipartTextMessage
+  type: api
+  pattern: ->sendMultipartTextMessage
+  label: sendMultipartTextMessage
+- name: PackageInstaller
+  type: api
+  pattern: Landroid/content/pm/PackageInstaller;
+  label: PackageInstaller
+- name: VIBRATE
+  type: permission
+  pattern: android.permission.VIBRATE
+  label: Vibrate
+- name: remount
+  type: command
+  pattern: remount
+  label: 'Shell command: remount'
+- name: android.intent.action.ACTION_SHUTDOWN
+  type: intent
+  pattern: android.intent.action.ACTION_SHUTDOWN
+  label: Action Shutdown
+- name: sendDataMessage
+  type: api
+  pattern: ->sendDataMessage
+  label: sendDataMessage
+- name: ACCESS_NETWORK_STATE
+  type: permission
+  pattern: android.permission.ACCESS_NETWORK_STATE
+  label: Access Network State
+- name: chown
+  type: command
+  pattern: chown
+  label: 'Shell command: chown'
+- name: HttpPost.init
+  type: api
+  pattern: Lorg/apache/http/client/methods/HttpPost;-><init>
+  label: HttpPost.init
+- name: Ljava.lang.Class.getClasses
+  type: api
+  pattern: Ljava/lang/Class;->getClasses
+  label: Ljava.lang.Class.getClasses
+- name: SUBSCRIBED_FEEDS_READ
+  type: permission
+  pattern: android.permission.SUBSCRIBED_FEEDS_READ
+  label: Subscribed Feeds Read
+- name: TelephonyManager.isNetworkRoaming
+  type: api
+  pattern: Landroid/telephony/TelephonyManager;->isNetworkRoaming
+  label: TelephonyManager.isNetworkRoaming
+- name: CHANGE_WIFI_MULTICAST_STATE
+  type: permission
+  pattern: android.permission.CHANGE_WIFI_MULTICAST_STATE
+  label: Change Wifi Multicast State
+- name: WRITE_CALENDAR
+  type: permission
+  pattern: android.permission.WRITE_CALENDAR
+  label: Write Calendar
+- name: android.intent.action.PACKAGE_DATA_CLEARED
+  type: intent
+  pattern: android.intent.action.PACKAGE_DATA_CLEARED
+  label: Package Data Cleared
+- name: MASTER_CLEAR
+  type: permission
+  pattern: android.permission.MASTER_CLEAR
+  label: Master Clear
+- name: HttpUriRequest
+  type: api
+  pattern: Lorg/apache/http/client/methods/HttpUriRequest;
+  label: HttpUriRequest
+- name: UPDATE_DEVICE_STATS
+  type: permission
+  pattern: android.permission.UPDATE_DEVICE_STATS
+  label: Update Device Stats
+- name: WRITE_CALL_LOG
+  type: permission
+  pattern: android.permission.WRITE_CALL_LOG
+  label: Write Call Log
+- name: DELETE_PACKAGES
+  type: permission
+  pattern: android.permission.DELETE_PACKAGES
+  label: Delete Packages
+- name: GET_TASKS
+  type: permission
+  pattern: android.permission.GET_TASKS
+  label: Get Tasks
+- name: GLOBAL_SEARCH
+  type: permission
+  pattern: android.permission.GLOBAL_SEARCH
+  label: Global Search
+- name: DELETE_CACHE_FILES
+  type: permission
+  pattern: android.permission.DELETE_CACHE_FILES
+  label: Delete Cache Files
+- name: WRITE_USER_DICTIONARY
+  type: permission
+  pattern: android.permission.WRITE_USER_DICTIONARY
+  label: Write User Dictionary
+- name: android.intent.action.PACKAGE_CHANGED
+  type: intent
+  pattern: android.intent.action.PACKAGE_CHANGED
+  label: Package Changed
+- name: android.intent.action.NEW_OUTGOING_CALL
+  type: intent
+  pattern: android.intent.action.NEW_OUTGOING_CALL
+  label: New Outgoing Call
+- name: REORDER_TASKS
+  type: permission
+  pattern: android.permission.REORDER_TASKS
+  label: Reorder Tasks
+- name: WRITE_PROFILE
+  type: permission
+  pattern: android.permission.WRITE_PROFILE
+  label: Write Profile
+- name: SET_WALLPAPER
+  type: permission
+  pattern: android.permission.SET_WALLPAPER
+  label: Set Wallpaper
+- name: BIND_INPUT_METHOD
+  type: permission
+  pattern: android.permission.BIND_INPUT_METHOD
+  label: Bind Input Method
+- name: divideMessage
+  type: api
+  pattern: ->divideMessage
+  label: divideMessage
+- name: READ_SOCIAL_STREAM
+  type: permission
+  pattern: android.permission.READ_SOCIAL_STREAM
+  label: Read Social Stream
+- name: READ_USER_DICTIONARY
+  type: permission
+  pattern: android.permission.READ_USER_DICTIONARY
+  label: Read User Dictionary
+- name: PROCESS_OUTGOING_CALLS
+  type: permission
+  pattern: android.permission.PROCESS_OUTGOING_CALLS
+  label: Process Outgoing Calls
+- name: CALL_PRIVILEGED
+  type: permission
+  pattern: android.permission.CALL_PRIVILEGED
+  label: Call Privileged
+- name: Runtime.exec
+  type: api
+  pattern: Ljava/lang/Runtime;->exec
+  label: Runtime.exec
+- name: BIND_WALLPAPER
+  type: permission
+  pattern: android.permission.BIND_WALLPAPER
+  label: Bind Wallpaper
+- name: RECEIVE_WAP_PUSH
+  type: permission
+  pattern: android.permission.RECEIVE_WAP_PUSH
+  label: Receive Wap Push
+- name: DUMP
+  type: permission
+  pattern: android.permission.DUMP
+  label: Dump
+- name: BATTERY_STATS
+  type: permission
+  pattern: android.permission.BATTERY_STATS
+  label: Battery Stats
+- name: ACCESS_COARSE_LOCATION
+  type: permission
+  pattern: android.permission.ACCESS_COARSE_LOCATION
+  label: Access Coarse Location
+- name: SET_TIME
+  type: permission
+  pattern: android.permission.SET_TIME
+  label: Set Time
+- name: android.intent.action.SENDTO
+  type: intent
+  pattern: android.intent.action.SENDTO
+  label: Sendto
+- name: WRITE_SOCIAL_STREAM
+  type: permission
+  pattern: android.permission.WRITE_SOCIAL_STREAM
+  label: Write Social Stream
+- name: WRITE_SETTINGS
+  type: permission
+  pattern: android.permission.WRITE_SETTINGS
+  label: Write Settings
+- name: REBOOT
+  type: permission
+  pattern: android.permission.REBOOT
+  label: Reboot
+- name: BLUETOOTH_ADMIN
+  type: permission
+  pattern: android.permission.BLUETOOTH_ADMIN
+  label: Bluetooth Admin
+- name: TelephonyManager.getNetworkOperator
+  type: api
+  pattern: Landroid/telephony/TelephonyManager;->getNetworkOperator
+  label: TelephonyManager.getNetworkOperator
+- name: /system/bin
+  type: command
+  pattern: /system/bin
+  label: 'Shell command: /system/bin'
+- name: BIND_DEVICE_ADMIN
+  type: permission
+  pattern: android.permission.BIND_DEVICE_ADMIN
+  label: Bind Device Admin
+- name: WRITE_GSERVICES
+  type: permission
+  pattern: android.permission.WRITE_GSERVICES
+  label: Write Gservices
+- name: KILL_BACKGROUND_PROCESSES
+  type: permission
+  pattern: android.permission.KILL_BACKGROUND_PROCESSES
+  label: Kill Background Processes
+- name: /system/app
+  type: command
+  pattern: /system/app
+  label: 'Shell command: /system/app'
+- name: android.intent.action.CALL
+  type: intent
+  pattern: android.intent.action.CALL
+  label: Call
+- name: STATUS_BAR
+  type: permission
+  pattern: android.permission.STATUS_BAR
+  label: Status Bar
+- name: TelephonyManager.getSimOperator
+  type: api
+  pattern: Landroid/telephony/TelephonyManager;->getSimOperator
+  label: TelephonyManager.getSimOperator
+- name: PERSISTENT_ACTIVITY
+  type: permission
+  pattern: android.permission.PERSISTENT_ACTIVITY
+  label: Persistent Activity
+- name: CHANGE_NETWORK_STATE
+  type: permission
+  pattern: android.permission.CHANGE_NETWORK_STATE
+  label: Change Network State
+- name: onBind
+  type: api
+  pattern: ->onBind
+  label: onBind
+- name: Process.start
+  type: api
+  pattern: ->start
+  label: Process.start
+- name: android.intent.action.SCREEN_ON
+  type: intent
+  pattern: android.intent.action.SCREEN_ON
+  label: Screen On
+- name: Context.bindService
+  type: api
+  pattern: ->bindService
+  label: Context.bindService
+- name: RECEIVE_MMS
+  type: permission
+  pattern: android.permission.RECEIVE_MMS
+  label: Receive Mms
+- name: SET_TIME_ZONE
+  type: permission
+  pattern: android.permission.SET_TIME_ZONE
+  label: Set Time Zone
+- name: android.intent.action.BATTERY_OKAY
+  type: intent
+  pattern: android.intent.action.BATTERY_OKAY
+  label: Battery Okay
+- name: CONTROL_LOCATION_UPDATES
+  type: permission
+  pattern: android.permission.CONTROL_LOCATION_UPDATES
+  label: Control Location Updates
+- name: BROADCAST_WAP_PUSH
+  type: permission
+  pattern: android.permission.BROADCAST_WAP_PUSH
+  label: Broadcast Wap Push
+- name: BIND_ACCESSIBILITY_SERVICE
+  type: permission
+  pattern: android.permission.BIND_ACCESSIBILITY_SERVICE
+  label: Bind Accessibility Service
+- name: ADD_VOICEMAIL
+  type: permission
+  pattern: android.permission.ADD_VOICEMAIL
+  label: Add Voicemail
+- name: CALL_PHONE
+  type: permission
+  pattern: android.permission.CALL_PHONE
+  label: Call Phone
+- name: ProcessBuilder
+  type: api
+  pattern: Ljava/lang/ProcessBuilder;
+  label: ProcessBuilder
+- name: BIND_APPWIDGET
+  type: permission
+  pattern: android.permission.BIND_APPWIDGET
+  label: Bind Appwidget
+- name: FLASHLIGHT
+  type: permission
+  pattern: android.permission.FLASHLIGHT
+  label: Flashlight
+- name: READ_LOGS
+  type: permission
+  pattern: android.permission.READ_LOGS
+  label: Read Logs
+- name: Ljava.lang.Class.getResource
+  type: api
+  pattern: Ljava/lang/Class;->getResource
+  label: Ljava.lang.Class.getResource
+- name: defineClass
+  type: api
+  pattern: ->defineClass
+  label: defineClass
+- name: SET_PROCESS_LIMIT
+  type: permission
+  pattern: android.permission.SET_PROCESS_LIMIT
+  label: Set Process Limit
+- name: android.intent.action.PACKAGE_RESTARTED
+  type: intent
+  pattern: android.intent.action.PACKAGE_RESTARTED
+  label: Package Restarted
+- name: MOUNT_UNMOUNT_FILESYSTEMS
+  type: permission
+  pattern: android.permission.MOUNT_UNMOUNT_FILESYSTEMS
+  label: Mount Unmount Filesystems
+- name: BIND_TEXT_SERVICE
+  type: permission
+  pattern: android.permission.BIND_TEXT_SERVICE
+  label: Bind Text Service
+- name: INSTALL_LOCATION_PROVIDER
+  type: permission
+  pattern: android.permission.INSTALL_LOCATION_PROVIDER
+  label: Install Location Provider
+- name: android.intent.action.CALL_BUTTON
+  type: intent
+  pattern: android.intent.action.CALL_BUTTON
+  label: Call Button
+- name: android.intent.action.SCREEN_OFF
+  type: intent
+  pattern: android.intent.action.SCREEN_OFF
+  label: Screen Off
+- name: findClass
+  type: api
+  pattern: ->findClass
+  label: findClass
+- name: SYSTEM_ALERT_WINDOW
+  type: permission
+  pattern: android.permission.SYSTEM_ALERT_WINDOW
+  label: System Alert Window
+- name: MOUNT_FORMAT_FILESYSTEMS
+  type: permission
+  pattern: android.permission.MOUNT_FORMAT_FILESYSTEMS
+  label: Mount Format Filesystems
+- name: CHANGE_CONFIGURATION
+  type: permission
+  pattern: android.permission.CHANGE_CONFIGURATION
+  label: Change Configuration
+- name: CLEAR_APP_USER_DATA
+  type: permission
+  pattern: android.permission.CLEAR_APP_USER_DATA
+  label: Clear App User Data
+- name: android.intent.action.SET_WALLPAPER
+  type: intent
+  pattern: android.intent.action.SET_WALLPAPER
+  label: Set Wallpaper
+- name: CHANGE_WIFI_STATE
+  type: permission
+  pattern: android.permission.CHANGE_WIFI_STATE
+  label: Change Wifi State
+- name: READ_FRAME_BUFFER
+  type: permission
+  pattern: android.permission.READ_FRAME_BUFFER
+  label: Read Frame Buffer
+- name: ACCESS_SURFACE_FLINGER
+  type: permission
+  pattern: android.permission.ACCESS_SURFACE_FLINGER
+  label: Access Surface Flinger
+- name: Runtime.loadLibrary
+  type: api
+  pattern: Ljava/lang/Runtime;->loadLibrary
+  label: Runtime.loadLibrary
+- name: BROADCAST_SMS
+  type: permission
+  pattern: android.permission.BROADCAST_SMS
+  label: Broadcast Sms
+- name: EXPAND_STATUS_BAR
+  type: permission
+  pattern: android.permission.EXPAND_STATUS_BAR
+  label: Expand Status Bar
+- name: INTERNAL_SYSTEM_WINDOW
+  type: permission
+  pattern: android.permission.INTERNAL_SYSTEM_WINDOW
+  label: Internal System Window
+- name: android.intent.action.BATTERY_LOW
+  type: intent
+  pattern: android.intent.action.BATTERY_LOW
+  label: Battery Low
+- name: SET_ACTIVITY_WATCHER
+  type: permission
+  pattern: android.permission.SET_ACTIVITY_WATCHER
+  label: Set Activity Watcher
+- name: WRITE_CONTACTS
+  type: permission
+  pattern: android.permission.WRITE_CONTACTS
+  label: Write Contacts
+- name: android.intent.action.ACTION_POWER_CONNECTED
+  type: intent
+  pattern: android.intent.action.ACTION_POWER_CONNECTED
+  label: Action Power Connected
+- name: BIND_VPN_SERVICE
+  type: permission
+  pattern: android.permission.BIND_VPN_SERVICE
+  label: Bind Vpn Service
+- name: DISABLE_KEYGUARD
+  type: permission
+  pattern: android.permission.DISABLE_KEYGUARD
+  label: Disable Keyguard
+- name: ACCESS_MOCK_LOCATION
+  type: permission
+  pattern: android.permission.ACCESS_MOCK_LOCATION
+  label: Access Mock Location
+- name: GET_PACKAGE_SIZE
+  type: permission
+  pattern: android.permission.GET_PACKAGE_SIZE
+  label: Get Package Size
+- name: MODIFY_PHONE_STATE
+  type: permission
+  pattern: android.permission.MODIFY_PHONE_STATE
+  label: Modify Phone State
+- name: CHANGE_COMPONENT_ENABLED_STATE
+  type: permission
+  pattern: android.permission.CHANGE_COMPONENT_ENABLED_STATE
+  label: Change Component Enabled State
+- name: CLEAR_APP_CACHE
+  type: permission
+  pattern: android.permission.CLEAR_APP_CACHE
+  label: Clear App Cache
+- name: SET_ORIENTATION
+  type: permission
+  pattern: android.permission.SET_ORIENTATION
+  label: Set Orientation
+- name: READ_CONTACTS
+  type: permission
+  pattern: android.permission.READ_CONTACTS
+  label: Read Contacts
+- name: DEVICE_POWER
+  type: permission
+  pattern: android.permission.DEVICE_POWER
+  label: Device Power
+- name: HARDWARE_TEST
+  type: permission
+  pattern: android.permission.HARDWARE_TEST
+  label: Hardware Test
+- name: ACCESS_WIFI_STATE
+  type: permission
+  pattern: android.permission.ACCESS_WIFI_STATE
+  label: Access Wifi State
+- name: WRITE_EXTERNAL_STORAGE
+  type: permission
+  pattern: android.permission.WRITE_EXTERNAL_STORAGE
+  label: Write External Storage
+- name: ACCESS_FINE_LOCATION
+  type: permission
+  pattern: android.permission.ACCESS_FINE_LOCATION
+  label: Access Fine Location
+- name: SET_WALLPAPER_HINTS
+  type: permission
+  pattern: android.permission.SET_WALLPAPER_HINTS
+  label: Set Wallpaper Hints
+- name: SET_PREFERRED_APPLICATIONS
+  type: permission
+  pattern: android.permission.SET_PREFERRED_APPLICATIONS
+  label: Set Preferred Applications
+- name: WRITE_SECURE_SETTINGS
+  type: permission
+  pattern: android.permission.WRITE_SECURE_SETTINGS
+  label: Write Secure Settings
+dropped:
+- name: ClassLoader
+  category: API call signature
+  reason: Too generic substring; covered specifically by DexClassLoader/PathClassLoader/URLClassLoader.
+- name: Landroid.content.Context.registerReceiver
+  category: API call signature
+  reason: No verified Androguard Dalvik mapping.
+- name: KeySpec
+  category: API call signature
+  reason: Too generic substring; covered more specifically by SecretKeySpec.
+- name: SecretKey
+  category: API call signature
+  reason: Too generic substring; matches helper classes and unrelated variables.
+- name: android.intent.action.SEND
+  category: API call signature
+  reason: Listed under API calls in Drebin CSV instead of Intent category.
+- name: Binder
+  category: API call signature
+  reason: Too generic token; matches unrelated helper names and comments.
+- name: IBinder
+  category: API call signature
+  reason: Too generic token; duplicates android.os.IBinder with false substring hits.
+- name: createSubprocess
+  category: API call signature
+  reason: Deprecated internal method rarely exposed in modern Dalvik bytecode signatures.
+- name: MessengerService
+  category: API call signature
+  reason: Generic service name; unreliable substring match across apps.
+- name: IRemoteService
+  category: API call signature
+  reason: Generic interface name; unreliable substring match across apps.
+- name: SET_ALARM
+  category: API call signature
+  reason: Listed under API calls in Drebin CSV; actually an intent/permission token
+    without exact signature.
+- name: ACCOUNT_MANAGER
+  category: API call signature
+  reason: Listed under API calls in Drebin CSV; actually a permission string.
+- name: intent.action.RUN
+  category: Intent
+  reason: Missing standard 'android.' namespace prefix; ambiguous match.

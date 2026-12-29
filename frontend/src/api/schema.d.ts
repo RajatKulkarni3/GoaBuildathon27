@@ -4,6 +4,322 @@
  */
 
 export interface paths {
+    "/api/claims": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Claims
+         * @description Return Promise vs. Proof claim options.
+         */
+        get: operations["get_claims_api_claims_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/lessons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Lessons
+         * @description Return short educational lessons from the rule catalogue.
+         */
+        get: operations["get_lessons_api_lessons_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/helplines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Helpline Info
+         * @description Return official emergency fraud helpline config for the given country code.
+         */
+        get: operations["get_helpline_info_api_helplines_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/helplines/all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get All Helplines */
+        get: operations["get_all_helplines_api_helplines_all_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/samples": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Samples
+         * @description List visibly labelled synthetic Sample reports.
+         */
+        get: operations["get_samples_api_samples_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/samples/{sample_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Sample Detail */
+        get: operations["get_sample_detail_api_samples__sample_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/scans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Scans
+         * @description List past scans with optional search and risk band filter.
+         */
+        get: operations["list_scans_api_scans_get"];
+        put?: never;
+        /**
+         * Create Scan
+         * @description Upload an APK for static analysis. Original APK is deleted after processing.
+         */
+        post: operations["create_scan_api_scans_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/scans/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Batch Scans
+         * @description Queue up to 10 APKs for static batch analysis.
+         */
+        post: operations["create_batch_scans_api_scans_batch_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/scans/{scan_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Scan
+         * @description Return scan job status and full report once finished.
+         */
+        get: operations["get_scan_api_scans__scan_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Scan */
+        delete: operations["delete_scan_api_scans__scan_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/scans/{scan_id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Scan
+         * @description Export a completed scan report as JSON or XSS-escaped print-ready HTML.
+         */
+        get: operations["export_scan_api_scans__scan_id__export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/analytics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Analytics
+         * @description Aggregate real completed scans for Expert view Analytics charts.
+         */
+        get: operations["get_analytics_api_analytics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/model": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Model Info
+         * @description Return real trained model metrics & evaluation charts data (never fabricated).
+         */
+        get: operations["get_model_info_api_model_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sandbox/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Sandbox Status
+         * @description Report optional P3 dynamic sandbox lab isolation status honestly.
+         */
+        get: operations["get_sandbox_status_api_sandbox_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pairing/create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Pairing
+         * @description Create a short-lived single-use pairing code (allowed only from localhost).
+         */
+        post: operations["create_pairing_api_pairing_create_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pairing/exchange": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Exchange Pairing
+         * @description Exchange a single-use pairing code for a revocable bearer token.
+         */
+        post: operations["exchange_pairing_api_pairing_exchange_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pairing/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revoke Pairing */
+        post: operations["revoke_pairing_api_pairing_revoke_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -13,7 +329,7 @@ export interface paths {
         };
         /**
          * Health
-         * @description Return service health for web, Docker, and USB Android shell checks.
+         * @description Return service health and runtime capability flags.
          */
         get: operations["health_health_get"];
         put?: never;
@@ -28,14 +344,801 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AnalysisReport
+         * @description Complete self-contained report returned by GET /api/scans/{id} and exports.
+         */
+        AnalysisReport: {
+            /** Id */
+            id: string;
+            /** Created At */
+            created_at: string;
+            /** Filename */
+            filename: string;
+            /**
+             * Is Sample
+             * @default false
+             */
+            is_sample: boolean;
+            /** Sample Label */
+            sample_label?: string | null;
+            /** App Name */
+            app_name?: string | null;
+            /** Package Name */
+            package_name?: string | null;
+            /** Version Name */
+            version_name?: string | null;
+            /** Min Sdk */
+            min_sdk?: number | null;
+            /** Target Sdk */
+            target_sdk?: number | null;
+            /** Cert Sha256 */
+            cert_sha256?: string | null;
+            /**
+             * Duration Ms
+             * @default 0
+             */
+            duration_ms: number;
+            validation?: components["schemas"]["ValidationInfo"] | null;
+            score: components["schemas"]["ScoreBreakdown"];
+            explanation: components["schemas"]["ExplanationOutput"];
+            /** Findings */
+            findings?: components["schemas"]["Finding"][];
+            claim_check?: components["schemas"]["ClaimCheckResult"];
+            model?: components["schemas"]["ModelOutput"];
+            deep_analysis?: components["schemas"]["DeepAnalysisResult"];
+            sandbox?: components["schemas"]["SandboxSummary"];
+            /** Permissions */
+            permissions?: string[];
+            /** Intent Actions */
+            intent_actions?: string[];
+            /** Api Calls */
+            api_calls?: string[];
+            /** Domains */
+            domains?: string[];
+            /** Permission Comparison */
+            permission_comparison?: components["schemas"]["PermissionComparisonItem"][];
+            /** Network Nodes */
+            network_nodes?: components["schemas"]["NetworkNode"][];
+            /** Network Edges */
+            network_edges?: components["schemas"]["NetworkEdge"][];
+            /** Extraction Errors */
+            extraction_errors?: string[];
+            /**
+             * Extractor Used
+             * @default unknown
+             */
+            extractor_used: string;
+        };
+        /** AnalyticsBucket */
+        AnalyticsBucket: {
+            /** Label */
+            label: string;
+            /** Count */
+            count: number;
+        };
+        /** AnalyticsResponse */
+        AnalyticsResponse: {
+            /**
+             * Total Scans
+             * @default 0
+             */
+            total_scans: number;
+            /** Band Distribution */
+            band_distribution?: components["schemas"]["AnalyticsBucket"][];
+            /** Scans Over Time */
+            scans_over_time?: components["schemas"]["TimePoint"][];
+            /** Top Findings */
+            top_findings?: components["schemas"]["AnalyticsBucket"][];
+            /** Permission Heatmap */
+            permission_heatmap?: components["schemas"]["HeatmapCell"][];
+            /**
+             * Note
+             * @default Computed only from real completed scans stored on this computer.
+             */
+            note: string;
+        };
+        /** Body_create_batch_scans_api_scans_batch_post */
+        Body_create_batch_scans_api_scans_batch_post: {
+            /** Files */
+            files: string[];
+            /** Claimed Type */
+            claimed_type?: string | null;
+        };
+        /** Body_create_scan_api_scans_post */
+        Body_create_scan_api_scans_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+            /** Claimed Type */
+            claimed_type?: string | null;
+            /** Pasted Message */
+            pasted_message?: string | null;
+        };
+        /** CallPathEvidence */
+        CallPathEvidence: {
+            /** Entry Point */
+            entry_point: string;
+            /** Sensitive Api */
+            sensitive_api: string;
+            /** Path */
+            path?: string[];
+            /**
+             * Note
+             * @default Static heuristic: the code can reach this API; this does not prove it runs.
+             */
+            note: string;
+        };
+        /** ClaimCheckResult */
+        ClaimCheckResult: {
+            /**
+             * Claimed Type
+             * @default not_sure
+             */
+            claimed_type: string;
+            /**
+             * Claimed Label
+             * @default Not sure
+             */
+            claimed_label: string;
+            /** Message Hint Detected */
+            message_hint_detected?: string | null;
+            /** Contradictions */
+            contradictions?: components["schemas"]["ClaimContradiction"][];
+            /**
+             * Score Adjustment
+             * @default 0
+             */
+            score_adjustment: number;
+            /**
+             * Note
+             * @default A matching claim never lowers the risk score; contradictions raise concern.
+             */
+            note: string;
+            /**
+             * Proof Status
+             * @default not_run
+             * @enum {string}
+             */
+            proof_status: "not_run" | "observed_match" | "nothing_observed";
+            /**
+             * Proof Note
+             * @default Bait OTP dynamic check did not run (static analysis only). Encryption, pinning, or delays can hide forwarding even in a sandbox.
+             */
+            proof_note: string;
+        };
+        /** ClaimContradiction */
+        ClaimContradiction: {
+            /** Finding Id */
+            finding_id: string;
+            /** Capability Label */
+            capability_label: string;
+            /** Sentence */
+            sentence: string;
+        };
+        /** ClaimOption */
+        ClaimOption: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+        };
+        /** DeepAnalysisResult */
+        DeepAnalysisResult: {
+            /**
+             * Hidden Payloads Status
+             * @default ok
+             * @enum {string}
+             */
+            hidden_payloads_status: "ok" | "partial" | "could_not_analyse" | "not_run";
+            /** Hidden Payloads */
+            hidden_payloads?: components["schemas"]["HiddenPayloadEvidence"][];
+            /**
+             * Has Hidden Code Signals
+             * @default false
+             */
+            has_hidden_code_signals: boolean;
+            /**
+             * Impersonation Status
+             * @default ok
+             * @enum {string}
+             */
+            impersonation_status: "ok" | "partial" | "could_not_analyse" | "not_run";
+            impersonation?: components["schemas"]["ImpersonationCheckResult"];
+            /**
+             * Reachability Status
+             * @default ok
+             * @enum {string}
+             */
+            reachability_status: "ok" | "partial" | "could_not_analyse" | "not_run";
+            /** Reachable Paths */
+            reachable_paths?: components["schemas"]["CallPathEvidence"][];
+            /**
+             * Source Sink Status
+             * @default ok
+             * @enum {string}
+             */
+            source_sink_status: "ok" | "partial" | "could_not_analyse" | "not_run";
+            /** Source Sink Indicators */
+            source_sink_indicators?: components["schemas"]["SourceSinkIndicator"][];
+            /**
+             * Library Status
+             * @default ok
+             * @enum {string}
+             */
+            library_status: "ok" | "partial" | "could_not_analyse" | "not_run";
+            libraries?: components["schemas"]["LibrarySummary"];
+        };
+        /** ExplanationOutput */
+        ExplanationOutput: {
+            /**
+             * Provider
+             * @default template
+             * @enum {string}
+             */
+            provider: "template" | "gemini" | "gemini_fallback_template";
+            /** Headline */
+            headline: string;
+            /** Summary */
+            summary: string;
+            /** Top Reasons */
+            top_reasons?: string[];
+            /** Next Steps */
+            next_steps?: string[];
+            /**
+             * Official Store Reminder
+             * @default Never install apps sent over WhatsApp, SMS, or email. Always install banking and utility apps only from the official app store.
+             */
+            official_store_reminder: string;
+            /**
+             * Share Summary
+             * @default
+             */
+            share_summary: string;
+        };
+        /** FeatureContribution */
+        FeatureContribution: {
+            /** Feature */
+            feature: string;
+            /** Label */
+            label: string;
+            /** Value */
+            value: number;
+            /** Contribution */
+            contribution: number;
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "increases_risk" | "decreases_risk" | "neutral";
+        };
+        /** Finding */
+        Finding: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Plain Reason */
+            plain_reason: string;
+            /** What It Means */
+            what_it_means: string;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "critical" | "high" | "medium" | "low" | "info";
+            /** Points */
+            points: number;
+            /** Category */
+            category: string;
+            /**
+             * Confidence
+             * @default high
+             * @enum {string}
+             */
+            confidence: "high" | "medium" | "low";
+            /**
+             * Is Combination
+             * @default false
+             */
+            is_combination: boolean;
+            /**
+             * Forces High Risk
+             * @default false
+             */
+            forces_high_risk: boolean;
+            /** Evidence */
+            evidence?: string[];
+            /** Source Citation */
+            source_citation?: string | null;
+            /** Lesson Id */
+            lesson_id?: string | null;
+            /** Lesson Title */
+            lesson_title?: string | null;
+            /** Lesson Body */
+            lesson_body?: string | null;
+        };
+        /** HTTPValidationError */
+        HTTPValidationError: {
+            /** Detail */
+            detail?: components["schemas"]["ValidationError"][];
+        };
         /** HealthResponse */
         HealthResponse: {
             /** Status */
             status: string;
             /** Service */
             service: string;
+            /** Version */
+            version: string;
             /** Stage */
             stage: string;
+            /**
+             * Wifi Mode
+             * @default false
+             */
+            wifi_mode: boolean;
+            /**
+             * Llm Enabled
+             * @default false
+             */
+            llm_enabled: boolean;
+            /**
+             * Model Available
+             * @default false
+             */
+            model_available: boolean;
+            /**
+             * Sandbox Enabled
+             * @default false
+             */
+            sandbox_enabled: boolean;
+        };
+        /** HeatmapCell */
+        HeatmapCell: {
+            /** Permission */
+            permission: string;
+            /** Band */
+            band: string;
+            /** Count */
+            count: number;
+        };
+        /** HelplineResponse */
+        HelplineResponse: {
+            /** Country Code */
+            country_code: string;
+            /** Country Name */
+            country_name: string;
+            /** Emergency Number */
+            emergency_number: string;
+            /** Emergency Label */
+            emergency_label: string;
+            /** Portal Url */
+            portal_url: string;
+            /** Portal Label */
+            portal_label: string;
+            /** Source Note */
+            source_note: string;
+            /** Steps */
+            steps: string[];
+        };
+        /** HiddenPayloadEvidence */
+        HiddenPayloadEvidence: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "embedded_apk" | "embedded_dex" | "high_entropy_asset" | "packer_marker" | "reflection" | "dynamic_load";
+            /** Location */
+            location: string;
+            /** Detail */
+            detail: string;
+            /** Entropy */
+            entropy?: number | null;
+        };
+        /** ImpersonationCheckResult */
+        ImpersonationCheckResult: {
+            /**
+             * Status
+             * @default ok
+             * @enum {string}
+             */
+            status: "ok" | "partial" | "could_not_analyse" | "not_run";
+            /** Matched Brand */
+            matched_brand?: string | null;
+            /** Matched Package */
+            matched_package?: string | null;
+            /** Match Reason */
+            match_reason?: string | null;
+            /**
+             * Cert Mismatch
+             * @default false
+             */
+            cert_mismatch: boolean;
+            /**
+             * Cert Verified In Registry
+             * @default false
+             */
+            cert_verified_in_registry: boolean;
+            /**
+             * Note
+             * @default No impersonation match found against the local verified-sources registry.
+             */
+            note: string;
+        };
+        /** LessonItem */
+        LessonItem: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Body */
+            body: string;
+            /** Related Rule Id */
+            related_rule_id: string;
+        };
+        /** LibrarySummary */
+        LibrarySummary: {
+            /**
+             * Total Classes
+             * @default 0
+             */
+            total_classes: number;
+            /**
+             * App Classes
+             * @default 0
+             */
+            app_classes: number;
+            /**
+             * Library Classes
+             * @default 0
+             */
+            library_classes: number;
+            /** Detected Libraries */
+            detected_libraries?: string[];
+        };
+        /** ModelInfoResponse */
+        ModelInfoResponse: {
+            /** Available */
+            available: boolean;
+            /** Message */
+            message: string;
+            /** Metrics */
+            metrics?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /** ModelOutput */
+        ModelOutput: {
+            /**
+             * Available
+             * @default false
+             */
+            available: boolean;
+            /** Model Version */
+            model_version?: string | null;
+            /** Probability */
+            probability?: number | null;
+            /**
+             * Calibrated
+             * @default false
+             */
+            calibrated: boolean;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /** Top Contributions */
+            top_contributions?: components["schemas"]["FeatureContribution"][];
+            /**
+             * Novelty Warning
+             * @default false
+             */
+            novelty_warning: boolean;
+            /** Novelty Score */
+            novelty_score?: number | null;
+            /**
+             * Novelty Note
+             * @default
+             */
+            novelty_note: string;
+            /** Nearest Examples */
+            nearest_examples?: components["schemas"]["NearestExample"][];
+        };
+        /** NearestExample */
+        NearestExample: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Similarity */
+            similarity: number;
+            /** Top Shared Features */
+            top_shared_features?: string[];
+        };
+        /** NetworkEdge */
+        NetworkEdge: {
+            /** Source */
+            source: string;
+            /** Target */
+            target: string;
+            /** Label */
+            label: string;
+        };
+        /** NetworkNode */
+        NetworkNode: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /**
+             * Group
+             * @enum {string}
+             */
+            group: "app" | "permission" | "api" | "domain";
+        };
+        /** PairingCreateResponse */
+        PairingCreateResponse: {
+            /** Code */
+            code: string;
+            /** Expires At */
+            expires_at: string;
+            /** Wifi Mode */
+            wifi_mode: boolean;
+            /** Warning */
+            warning: string;
+        };
+        /** PairingExchangeRequest */
+        PairingExchangeRequest: {
+            /** Code */
+            code: string;
+            /**
+             * Device Label
+             * @default Android phone
+             */
+            device_label: string;
+        };
+        /** PairingExchangeResponse */
+        PairingExchangeResponse: {
+            /** Token */
+            token: string;
+            /** Token Id */
+            token_id: string;
+            /** Warning */
+            warning: string;
+        };
+        /** PairingRevokeRequest */
+        PairingRevokeRequest: {
+            /** Token Id */
+            token_id: string;
+        };
+        /** PermissionComparisonItem */
+        PermissionComparisonItem: {
+            /** Permission */
+            permission: string;
+            /** Short Name */
+            short_name: string;
+            /** Benign Rate */
+            benign_rate?: number | null;
+            /** Malware Rate */
+            malware_rate?: number | null;
+            /**
+             * In This App
+             * @default true
+             */
+            in_this_app: boolean;
+        };
+        /** SampleSummary */
+        SampleSummary: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Title */
+            title: string;
+            /** Description */
+            description: string;
+            /** Band */
+            band: string;
+        };
+        /** SandboxStatusResponse */
+        SandboxStatusResponse: {
+            /** Enabled */
+            enabled: boolean;
+            /** Isolation Passed */
+            isolation_passed: boolean;
+            /** Checks */
+            checks: {
+                [key: string]: boolean;
+            };
+            /** Reasons */
+            reasons: string[];
+        };
+        /** SandboxSummary */
+        SandboxSummary: {
+            /**
+             * Enabled
+             * @default false
+             */
+            enabled: boolean;
+            /**
+             * Status
+             * @default did_not_run
+             * @enum {string}
+             */
+            status: "did_not_run" | "nothing_observed" | "suspicious_observed";
+            /**
+             * Reason
+             * @default Optional sandbox lab is disabled by default. Static analysis only was performed.
+             */
+            reason: string;
+            /** Observed Events */
+            observed_events?: string[];
+        };
+        /** ScanDetailResponse */
+        ScanDetailResponse: {
+            /** Id */
+            id: string;
+            /** Status */
+            status: string;
+            /** Stage Label */
+            stage_label: string;
+            /** Error Message */
+            error_message?: string | null;
+            report?: components["schemas"]["AnalysisReport"] | null;
+        };
+        /** ScanListResponse */
+        ScanListResponse: {
+            /** Items */
+            items?: components["schemas"]["ScanSummary"][];
+            /**
+             * Total
+             * @default 0
+             */
+            total: number;
+        };
+        /** ScanSummary */
+        ScanSummary: {
+            /** Id */
+            id: string;
+            /** Created At */
+            created_at: string;
+            /** Status */
+            status: string;
+            /** Stage Label */
+            stage_label: string;
+            /** Error Message */
+            error_message?: string | null;
+            /** Filename */
+            filename: string;
+            /** App Name */
+            app_name?: string | null;
+            /** Package Name */
+            package_name?: string | null;
+            /** Claimed Type */
+            claimed_type?: string | null;
+            /**
+             * Is Sample
+             * @default false
+             */
+            is_sample: boolean;
+            /** Score */
+            score?: number | null;
+            /** Band */
+            band?: string | null;
+            /**
+             * Partial Analysis
+             * @default false
+             */
+            partial_analysis: boolean;
+            /** Duration Ms */
+            duration_ms?: number | null;
+        };
+        /** ScoreBreakdown */
+        ScoreBreakdown: {
+            /** Total Score */
+            total_score: number;
+            /** Rule Score */
+            rule_score: number;
+            /** Model Score Component */
+            model_score_component?: number | null;
+            /** Rule Weight */
+            rule_weight: number;
+            /** Model Weight */
+            model_weight: number;
+            /**
+             * Claim Bonus
+             * @default 0
+             */
+            claim_bonus: number;
+            /**
+             * Band
+             * @enum {string}
+             */
+            band: "High risk" | "Needs review" | "No major indicators found";
+            /** Forced By Combination */
+            forced_by_combination?: string | null;
+            /**
+             * Incomplete Parse Guard
+             * @default false
+             */
+            incomplete_parse_guard: boolean;
+            /**
+             * Hidden Code Guard
+             * @default false
+             */
+            hidden_code_guard: boolean;
+            /**
+             * Weights Note
+             * @default Starting weights (0.6 rule / 0.4 model) and thresholds (70 / 35) are configurable and documented as heuristic starting values.
+             */
+            weights_note: string;
+        };
+        /** SourceSinkIndicator */
+        SourceSinkIndicator: {
+            /** Source Category */
+            source_category: string;
+            /** Source Api */
+            source_api: string;
+            /** Sink Category */
+            sink_category: string;
+            /** Sink Api */
+            sink_api: string;
+            /** Via Method */
+            via_method: string;
+            /**
+             * Confidence
+             * @default medium
+             * @enum {string}
+             */
+            confidence: "high" | "medium" | "low";
+            /**
+             * Disclaimer
+             * @default Heuristic co-occurrence indicator, not full taint analysis.
+             */
+            disclaimer: string;
+        };
+        /** TimePoint */
+        TimePoint: {
+            /** Date */
+            date: string;
+            /** Count */
+            count: number;
+        };
+        /** ValidationError */
+        ValidationError: {
+            /** Location */
+            loc: (string | number)[];
+            /** Message */
+            msg: string;
+            /** Error Type */
+            type: string;
+            /** Input */
+            input?: unknown;
+            /** Context */
+            ctx?: Record<string, never>;
+        };
+        /** ValidationInfo */
+        ValidationInfo: {
+            /** Sha256 */
+            sha256: string;
+            /** File Size Bytes */
+            file_size_bytes: number;
+            /** Uncompressed Size Bytes */
+            uncompressed_size_bytes: number;
+            /** Entry Count */
+            entry_count: number;
+            /** Compression Ratio */
+            compression_ratio: number;
+            /** Has Manifest */
+            has_manifest: boolean;
+            /** Dex Count */
+            dex_count: number;
+            /** Native Lib Count */
+            native_lib_count: number;
         };
     };
     responses: never;
@@ -46,6 +1149,491 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    get_claims_api_claims_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClaimOption"][];
+                };
+            };
+        };
+    };
+    get_lessons_api_lessons_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonItem"][];
+                };
+            };
+        };
+    };
+    get_helpline_info_api_helplines_get: {
+        parameters: {
+            query?: {
+                country?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HelplineResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_all_helplines_api_helplines_all_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HelplineResponse"][];
+                };
+            };
+        };
+    };
+    get_samples_api_samples_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SampleSummary"][];
+                };
+            };
+        };
+    };
+    get_sample_detail_api_samples__sample_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sample_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalysisReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_scans_api_scans_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                band?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScanListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_scan_api_scans_post: {
+        parameters: {
+            query?: {
+                sync?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_create_scan_api_scans_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScanSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_batch_scans_api_scans_batch_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_create_batch_scans_api_scans_batch_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScanSummary"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_scan_api_scans__scan_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScanDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_scan_api_scans__scan_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_scan_api_scans__scan_id__export_get: {
+        parameters: {
+            query?: {
+                format?: string;
+            };
+            header?: never;
+            path: {
+                scan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_analytics_api_analytics_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsResponse"];
+                };
+            };
+        };
+    };
+    get_model_info_api_model_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelInfoResponse"];
+                };
+            };
+        };
+    };
+    get_sandbox_status_api_sandbox_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SandboxStatusResponse"];
+                };
+            };
+        };
+    };
+    create_pairing_api_pairing_create_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PairingCreateResponse"];
+                };
+            };
+        };
+    };
+    exchange_pairing_api_pairing_exchange_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PairingExchangeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PairingExchangeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_pairing_api_pairing_revoke_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PairingRevokeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: boolean;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     health_health_get: {
         parameters: {
             query?: never;

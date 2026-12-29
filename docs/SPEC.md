@@ -1,13 +1,6 @@
-# Build "APK Risk Analyser"
+# Vigil (APK Risk Analyser) — Full Specification
 
-> Repository override: this project lives at the root of `https://github.com/RajatKulkarni3/GoaBuildathon27` (do not create a separate `apk-risk-analyser` repository or nest another `apk-risk-analyser/` folder).
-
-You are the lead engineer and product designer. This file is the full specification.
-
-## 0. How to work
-**Right now, do SETUP ONLY** (section 9, Stage A). Do not build product features, download datasets or train models.
-Start building only when I type `BUILD`. Then do one phase at a time: run tests, commit, report what works and what does not, and STOP. Continue when I type `NEXT`.
-The finished product must look and feel complete, with serious ML and careful frontend, mobile and backend work. It ships as a **web app and an Android app** that share one codebase and one backend.
+> Synced from `docs/MASTER_PROMPT.md` Part B. Repository root: https://github.com/RajatKulkarni3/GoaBuildathon27
 
 ## 1. Problem
 Fraudsters send malicious Android apps over WhatsApp, SMS, email and phishing links to steal credentials and money. Manual analysis is slow and needs experts.
@@ -27,7 +20,7 @@ Fraudsters send malicious Android apps over WhatsApp, SMS, email and phishing li
 6. The app must work fully with no LLM key, using template-based explanations.
 7. Never invent results, metrics or features. If something fails or is unverified, say so.
 8. No secrets in the repo. Provide `.env.example`.
-9. Ask me before creating a public repo, spending money, or deleting anything.
+9. Follow the Permissions and HARD RULE sections above. They take priority over any "ask me" wording about permissions or cost.
 
 ## 3. Product
 A website and an Android app, both backed by a server on the user's own computer. Start the server with one command (`docker compose up`), or `start.bat` / `start.sh`, then open the browser. No account and no API key needed.
@@ -90,7 +83,7 @@ Each chart answers one question, stated in its title, and has a one-line takeawa
 - FastAPI serves the built frontend, so users run a single service
 - API types for the frontend are generated from the OpenAPI schema
 - Mobile: Capacitor wrapping the same React build (Android only). No second UI codebase. Platform differences (file picking, sharing, server address) sit behind one small adapter in `frontend/src/platform`
-- Optional Gemini explanations through `google-genai`, model name in `.env`
+- Optional Gemini explanations through `google-genai`, model name in `.env`. The subscription does not cover API use: build the adapter, leave it off, create no key, and test it with a mock
 - pytest, Ruff, Vitest, Playwright, GitHub Actions, multi-stage Docker
 
 Check current official docs before using any library. Use stable releases at least two weeks old and lock them.
@@ -214,15 +207,8 @@ Start with `score = 0.6 * rule_score + 0.4 * model_probability * 100`, weights i
 Finish and test each level before starting the next. P2 items may be dropped with my approval and listed as not built.
 
 ## 9. Stages
-### Stage A: setup (do now)
-1. Check `git`, `gh`, `uv`, Node LTS, Docker, a JDK, the Android SDK and `adb`. Show your plan and wait for approval.
-2. Create the folder structure, dependency files and lockfiles, lint and test config, CI, Docker files, `.env.example`, `.gitignore`, README.
-3. Save this specification as `docs/SPEC.md` and put the rules from sections 0 and 2 in `.agents/AGENTS.md`.
-4. Add only a hello-world: `/health`, plus a React app shell with navigation and empty placeholder pages, and the same shell built as a debug Android app that shows the `/health` result over USB.
-5. Write `docs/DESIGN.md`: colour tokens, type scale, layout sketches (laptop and phone) and chart styles. Make it specific to helping a worried, non-technical person decide, not a generic dashboard template.
-6. Push to the existing repository `https://github.com/RajatKulkarni3/GoaBuildathon27` (override: repo already created by the user), confirm CI passes, then STOP.
-
-Setup is done when a fresh clone starts with one command, shows the shell, builds a debug Android app using the README steps and passes CI (including the Android build, kept as a CI artifact). Nothing else.
+### Stage A: setup
+See Part A above.
 
 ### Stage B: build (only after `BUILD`)
 1. Design system and P0 screens at laptop and phone widths with labelled mock data, checked on a real phone, for my approval
