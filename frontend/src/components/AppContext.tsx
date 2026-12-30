@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
+import type { Locale } from "../i18n";
 import { applyTheme, getEffectiveTheme, getSavedTheme, type ThemeMode } from "../theme";
 
 interface AppState {
@@ -8,10 +9,13 @@ interface AppState {
   themeMode: ThemeMode;
   effectiveTheme: "light" | "dark";
   toggleTheme: () => void;
+  locale: Locale;
+  setLocale: (value: Locale) => void;
 }
 
 const AppContext = createContext<AppState | null>(null);
 const EXPERT_KEY = "vigil_expert_mode";
+const LOCALE_KEY = "vigil_locale";
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [expertMode, setExpertModeState] = useState<boolean>(() => {
@@ -20,6 +24,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
     } catch {
       return false;
     }
+  });
+  const [locale, setLocaleState] = useState<Locale>(() => {
+    try {
+      const saved = localStorage.getItem(LOCALE_KEY);
+      if (saved === "hi" || saved === "mr" || saved === "en") return saved;
+    } catch {
+      // ignore
+    }
+    return "en";
   });
   const [themeMode, setThemeMode] = useState<ThemeMode>(() => getSavedTheme());
   const [effectiveTheme, setEffectiveTheme] = useState<"light" | "dark">(() =>
@@ -39,6 +52,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const setLocale = (val: Locale) => {
+    setLocaleState(val);
+    try {
+      localStorage.setItem(LOCALE_KEY, val);
+    } catch {
+      // ignore
+    }
+  };
+
   const toggleTheme = () => {
     setThemeMode((prev) => {
       const current = prev === "system" ? getEffectiveTheme() : prev;
@@ -48,7 +70,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   return (
     <AppContext.Provider
-      value={{ expertMode, setExpertMode, themeMode, effectiveTheme, toggleTheme }}
+      value={{ expertMode, setExpertMode, themeMode, effectiveTheme, toggleTheme, locale, setLocale }}
     >
       {children}
     </AppContext.Provider>

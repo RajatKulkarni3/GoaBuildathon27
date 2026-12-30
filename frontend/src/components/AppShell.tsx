@@ -3,16 +3,15 @@ import type { ReactNode } from "react";
 import { NavLink } from "react-router-dom";
 
 import { fetchHealth } from "../api/client";
-import { getMessages } from "../i18n";
+import { getMessages, LOCALE_OPTIONS } from "../i18n";
 import { getPlatform } from "../platform";
 import { useAppState } from "./AppContext";
 import { CheckCircleIcon, PlugOffIcon, ShieldIcon, SunMoonIcon } from "./Icons";
 
-const t = getMessages("en");
-
 export function AppShell({ children }: { children: ReactNode }) {
   const platform = getPlatform();
-  const { expertMode, setExpertMode, effectiveTheme, toggleTheme } = useAppState();
+  const { expertMode, setExpertMode, effectiveTheme, toggleTheme, locale, setLocale } = useAppState();
+  const t = getMessages(locale);
   const serverUrl = platform.getServerBaseUrl() || "localhost";
 
   const healthQuery = useQuery({
@@ -89,7 +88,25 @@ export function AppShell({ children }: { children: ReactNode }) {
             ))}
           </nav>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            <div role="group" aria-label="Language" className="inline-flex rounded-lg border overflow-hidden" style={{ borderColor: "var(--border-default)" }}>
+              {LOCALE_OPTIONS.map((opt) => (
+                <button
+                  key={opt.code}
+                  type="button"
+                  onClick={() => setLocale(opt.code)}
+                  aria-pressed={locale === opt.code}
+                  className="min-h-[48px] px-2.5 text-xs font-semibold border-0 cursor-pointer"
+                  style={{
+                    backgroundColor: locale === opt.code ? "var(--accent-action)" : "var(--bg-surface)",
+                    color: locale === opt.code ? "var(--accent-on-action)" : "var(--ink-primary)",
+                  }}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+
             <label
               className="inline-flex items-center gap-2 min-h-[48px] px-3 rounded-lg border text-sm font-semibold cursor-pointer select-none"
               style={{
@@ -131,6 +148,11 @@ export function AppShell({ children }: { children: ReactNode }) {
           expertMode ? "max-w-6xl" : "max-w-3xl"
         }`}
       >
+        {"needsReviewNote" in t && (
+          <p className="m-0 mb-3 text-xs rounded-lg border px-3 py-2" style={{ backgroundColor: "var(--review-bg)", borderColor: "var(--review-border)", color: "var(--review-ink)" }}>
+            {String(t.needsReviewNote)}
+          </p>
+        )}
         {/* Connection banner (compact when healthy, clear actionable card when offline) */}
         <section aria-live="polite" data-testid="health-status" className="mb-5">
           {healthQuery.isPending && (

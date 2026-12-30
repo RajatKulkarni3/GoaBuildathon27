@@ -137,6 +137,13 @@ public class MainActivity extends BridgeActivity {
         }
 
         String displayName = queryDisplayName(uri);
+        String lowerDisplay = displayName.toLowerCase();
+        if (lowerDisplay.endsWith(".apks") || lowerDisplay.endsWith(".xapk") || lowerDisplay.endsWith(".aab")) {
+            //noinspection ResultOfMethodCallIgnored
+            temp.delete();
+            notifyJsError("Not supported, not checked: split app bundles (.apks, .xapk, .aab) are not supported yet.");
+            return;
+        }
         synchronized (this) {
             pendingApkFile = temp;
             pendingDisplayName = displayName;

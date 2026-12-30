@@ -149,7 +149,7 @@ describe("Vigil frontend", () => {
       }),
     );
     renderApp("/");
-    expect(await screen.findByText(/Rules-only mode/i)).toBeTruthy();
+    expect(await screen.findByText(/Limited check: model not loaded/i)).toBeTruthy();
   });
 
   it("renders ResultPage with Sample verdict, contradictions, details, and share fallback", async () => {
@@ -252,7 +252,7 @@ describe("Vigil frontend", () => {
     expect(await screen.findByText("Do not install this app")).toBeTruthy();
     expect(screen.getByText(/Promise vs. Proof mismatch/i)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Show details" }));
-    expect(await screen.findByText(/Rules-only mode/i)).toBeTruthy();
+    expect(await screen.findByText(/Limited check: model not loaded/i)).toBeTruthy();
     expect(screen.getByText("Can read SMS")).toBeTruthy();
   });
 
@@ -279,5 +279,70 @@ describe("Vigil frontend", () => {
     expect(queryByRole("tooltip")?.textContent).toContain("Plain explanation here.");
     fireEvent.keyDown(document, { key: "Escape" });
     expect(queryByRole("tooltip")).toBeNull();
+  });
+
+  it("switches primary path instantly to Hindi and Marathi with review banner", async () => {
+    renderApp("/");
+    fireEvent.click(screen.getByRole("button", { name: "हिंदी" }));
+    expect(await screen.findByText(/इंस्टॉल करने से पहले ऐप जांचें/)).toBeTruthy();
+    expect(screen.getByText(/needs native-speaker review/i)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "मराठी" }));
+    expect(await screen.findByText(/इंस्टॉल करण्यापूर्वी ॲप तपासा/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "EN" }));
+    expect(await screen.findByText(/Check an app before installing/)).toBeTruthy();
+  });
+
+  it("rejects split app bundles (.apks, .xapk, .aab) clearly as not supported, not checked", async () => {
+    renderApp("/");
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    for (const badName of ["bundle.apks", "game.xapk", "release.aab"]) {
+      const file = new File(["dummy"], badName, { type: "application/octet-stream" });
+      fireEvent.change(input, { target: { files: [file] } });
+      expect(await screen.findByText(/not supported, not checked/i)).toBeTruthy();
+    }
+  });
+
+  it("shows Connection error message when pairing fails and marks Android Wi-Fi unsupported", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes("/api/pairing/create")) {
+          return Promise.resolve(
+            new Response(JSON.stringify({ detail: "Host only" }), {
+              status: 403,
+              headers: { "Content-Type": "application/json" },
+            }),
+          );
+        }
+        return mockFetch(url);
+      }),
+    );
+    renderApp("/connect");
+    expect(screen.getByText(/Android Wi-Fi mode is currently unsupported/i)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Generate single-use pairing code" }));
+    expect(await screen.findByText("Host only")).toBeTruthy();
+  });
+
+  it("handles History delete failure gracefully without crashing", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes("/api/scans")) {
+          return Promise.resolve(
+            new Response(JSON.stringify({ detail: "Server offline" }), {
+              status: 500,
+              headers: { "Content-Type": "application/json" },
+            }),
+          );
+        }
+        return mockFetch(url);
+      }),
+    );
+    renderApp("/history");
+    expect(await screen.findByText("Past checks")).toBeTruthy();
   });
 });

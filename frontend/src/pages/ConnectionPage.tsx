@@ -127,8 +127,10 @@ export function ConnectionPage() {
           color: "var(--review-ink)",
         }}
       >
-        <h2 className="m-0 text-lg font-semibold">{t.connect.wifiTitle}</h2>
-        <p className="m-0 text-sm">{t.connect.wifiWarning}</p>
+        <h2 className="m-0 text-lg font-semibold">Wi-Fi mode (unsupported on Android; local/desktop testing only)</h2>
+        <p className="m-0 text-sm">
+          <strong>Android Wi-Fi mode is currently unsupported</strong> because cleartext LAN traffic is deliberately blocked in Android&apos;s network security config (localhost/127.0.0.1 only). Use <strong>USB mode</strong> on Android. {t.connect.wifiWarning}
+        </p>
 
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={() => void onCreateCode()} className="btn-secondary px-4 text-sm">

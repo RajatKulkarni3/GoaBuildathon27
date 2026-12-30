@@ -23,11 +23,12 @@ interface PendingShare {
   sizeBytes: number;
 }
 
-const t = getMessages("en");
+const SPLIT_EXTS = [".apks", ".xapk", ".aab"];
 
 export function CheckPage() {
   const navigate = useNavigate();
-  const { expertMode } = useAppState();
+  const { expertMode, locale } = useAppState();
+  const t = getMessages(locale);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const batchInputRef = useRef<HTMLInputElement>(null);
 
@@ -117,6 +118,16 @@ export function CheckPage() {
 
   async function handleFile(file: File): Promise<void> {
     setErrorMsg(null);
+    const lowerName = file.name.toLowerCase();
+    if (SPLIT_EXTS.some((ext) => lowerName.endsWith(ext))) {
+      setErrorMsg(
+        "splitNotSupported" in t.check
+          ? String(t.check.splitNotSupported)
+          : "Not supported, not checked: split app bundles (.apks, .xapk, .aab) are not supported yet. Please choose a single standard .apk file.",
+      );
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      return;
+    }
     setBusy(true);
     setStageLabel("Sending file safely to your computer...");
     try {
@@ -175,7 +186,7 @@ export function CheckPage() {
             color: "var(--review-ink)",
           }}
         >
-          <strong>Rules-only mode:</strong> no trained ML model is loaded on the server. Checks still work using deterministic static rules. Run{" "}
+          <strong>Limited check: model not loaded.</strong> Checks still run using deterministic static rules only. Run{" "}
           <code>uv run python ml/download.py &amp;&amp; uv run python ml/prepare.py &amp;&amp; uv run python ml/train.py</code> to enable the model.
         </div>
       )}
@@ -220,7 +231,7 @@ export function CheckPage() {
         <input
           ref={fileInputRef}
           type="file"
-          accept=".apk,application/vnd.android.package-archive"
+          accept=".apk,.apks,.xapk,.aab,application/vnd.android.package-archive"
           className="hidden"
           onChange={(e) => {
             const f = e.target.files?.[0];

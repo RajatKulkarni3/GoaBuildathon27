@@ -7,10 +7,9 @@ import { ChartCard } from "../components/ChartCard";
 import { useAppState } from "../components/AppContext";
 import { BandIcon, getBandStyle } from "../components/Icons";
 import { Tooltip } from "../components/Tooltip";
+import { shareOrDownloadWarningCard } from "../components/warningCard";
 import { getMessages } from "../i18n";
 import { getPlatform } from "../platform";
-
-const t = getMessages("en");
 
 function ReportCharts({ report }: { report: AnalysisReport }) {
   const score = report.score;
@@ -157,7 +156,8 @@ function ReportCharts({ report }: { report: AnalysisReport }) {
 
 export function ResultPage() {
   const { id } = useParams<{ id: string }>();
-  const { expertMode } = useAppState();
+  const { expertMode, locale } = useAppState();
+  const t = getMessages(locale);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [shareNote, setShareNote] = useState<string | null>(null);
 
@@ -226,14 +226,53 @@ export function ResultPage() {
   const report = query.data.report;
   const bandStyle = getBandStyle(report.score.band);
   const showDetails = expertMode || detailsOpen;
+  const localizedBand =
+    "bands" in t.result
+      ? (t.result.bands as Record<string, string>)[report.score.band] ?? report.score.band
+      : report.score.band;
+  const localizedHeadline =
+    "headlines" in t.result
+      ? (t.result.headlines as Record<string, string>)[report.score.band] ?? report.explanation.headline
+      : report.explanation.headline;
+  const localizedReminder =
+    "officialReminder" in t.result
+      ? String(t.result.officialReminder)
+      : report.explanation.official_store_reminder;
 
   async function onShare(): Promise<void> {
-    const res = await getPlatform().shareText(
-      `Vigil check: ${report.filename}`,
+    if (report.score.band === "No major indicators found") {
+      const textRes = await getPlatform().shareText(
+        `Vigil check: ${report.filename}`,
+        report.explanation.share_summary,
+      );
+      if (textRes === "copied") setShareNote(t.result.copiedShare);
+      else if (textRes === "failed") setShareNote("Could not share automatically. Use Print / Save HTML below.");
+      return;
+    }
+    const res = await shareOrDownloadWarningCard(
+      {
+        band: report.score.band,
+        headline: localizedHeadline,
+        reasons: (report.explanation.top_reasons ?? []).slice(0, 3),
+        nextStep: (report.explanation.next_steps ?? [])[0] ?? "Do not install apps sent in messages.",
+        reminder: localizedReminder,
+        helplineText: "India Cyber Crime Helpline: 1930  •  cybercrime.gov.in",
+        locale,
+        isSample: report.is_sample,
+      },
       report.explanation.share_summary,
     );
-    if (res === "copied") setShareNote(t.result.copiedShare);
-    else if (res === "failed") setShareNote("Could not share automatically. Use Print / Save HTML below.");
+    if (res === "shared_image") setShareNote("Warning card image shared.");
+    else if (res === "downloaded_image") setShareNote("Warning card PNG saved — attach it in WhatsApp or SMS.");
+    else if (res === "copied_text") setShareNote(t.result.copiedShare);
+    else {
+      const textRes = await getPlatform().shareText(
+        `Vigil check: ${report.filename}`,
+        report.explanation.share_summary,
+      );
+      if (textRes === "copied") setShareNote(t.result.copiedShare);
+      else setShareNote("Could not share automatically. Use Print / Save HTML below.");
+    }
   }
 
   return (
@@ -268,10 +307,10 @@ export function ResultPage() {
       >
         <div className="flex items-center gap-2 font-bold text-sm uppercase tracking-wide">
           <BandIcon band={report.score.band} className="w-7 h-7 shrink-0" />
-          <span>{report.score.band}</span>
+          <span>{localizedBand}</span>
         </div>
         <h1 className="m-0 text-2xl sm:text-3xl font-bold leading-tight">
-          {report.explanation.headline}
+          {localizedHeadline}
         </h1>
         <p className="m-0 text-base">{report.explanation.summary}</p>
         <p className="m-0 mt-1 text-xs opacity-90">
@@ -354,7 +393,7 @@ export function ResultPage() {
           color: "var(--ink-primary)",
         }}
       >
-        {report.explanation.official_store_reminder}
+        {localizedReminder}
       </p>
 
       {/* Show details toggle (Score, Evidence, Exports, Expert Charts) */}
@@ -407,7 +446,7 @@ export function ResultPage() {
 
             {!report.model?.available && (
               <p className="m-0 rounded-lg border p-3 text-sm" style={{ backgroundColor: "var(--review-bg)", borderColor: "var(--review-border)", color: "var(--review-ink)" }}>
-                <strong>Rules-only mode:</strong> no trained ML model was found on this computer. Run{" "}
+                <strong>Limited check: model not loaded.</strong> Deterministic static rules only were used. Run{" "}
                 <code>uv run python ml/download.py &amp;&amp; uv run python ml/prepare.py &amp;&amp; uv run python ml/train.py</code>{" "}
                 to enable the Drebin-215 model.
               </p>

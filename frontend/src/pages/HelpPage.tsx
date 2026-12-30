@@ -2,9 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { fetchHelpline, fetchLessons } from "../api/client";
+import { useAppState } from "../components/AppContext";
 import { getMessages } from "../i18n";
-
-const t = getMessages("en");
 
 const COMMON_SCAMS = [
   {
@@ -30,6 +29,8 @@ const COMMON_SCAMS = [
 ];
 
 export function HelpPage() {
+  const { locale } = useAppState();
+  const t = getMessages(locale);
   const [country, setCountry] = useState("IN");
   const helplineQuery = useQuery({
     queryKey: ["helpline", country],
