@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 
 import { fetchHelpline, fetchLessons } from "../api/client";
 import { getMessages } from "../i18n";
@@ -39,6 +40,15 @@ export function HelpPage() {
     queryKey: ["lessons"],
     queryFn: fetchLessons,
   });
+  const location = useLocation();
+
+  useEffect(() => {
+    if (!location.hash || !lessonsQuery.data) return;
+    const target = document.getElementById(location.hash.slice(1));
+    if (target && typeof target.scrollIntoView === "function") {
+      target.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [location.hash, lessonsQuery.data]);
 
   const info = helplineQuery.data;
 
@@ -134,7 +144,7 @@ export function HelpPage() {
         <h2 className="m-0 text-xl font-bold">{t.help.lessonsTitle}</h2>
         <div className="flex flex-col gap-3">
           {(lessonsQuery.data ?? []).map((lesson) => (
-            <article key={lesson.id} className="card p-4">
+            <article key={lesson.id} id={`lesson-${lesson.id}`} className="card p-4 scroll-mt-24">
               <h3 className="m-0 text-base font-semibold">{lesson.title}</h3>
               <p className="m-0 mt-1 text-sm" style={{ color: "var(--ink-secondary)" }}>
                 {lesson.body}

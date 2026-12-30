@@ -2,7 +2,7 @@ import * as echarts from "echarts";
 import type { EChartsOption } from "echarts";
 import { useEffect, useRef } from "react";
 
-import { getEffectiveTheme } from "../theme";
+import { useAppState } from "./AppContext";
 
 interface ChartCardProps {
   title: string;
@@ -29,11 +29,12 @@ export function ChartCard({
   tableRows,
 }: ChartCardProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const { effectiveTheme } = useAppState();
 
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
-    const isDark = getEffectiveTheme() === "dark";
+    const isDark = effectiveTheme === "dark";
     const chart = echarts.init(el, isDark ? "dark" : undefined, { renderer: "canvas" });
     chart.setOption({
       backgroundColor: "transparent",
@@ -50,7 +51,7 @@ export function ChartCard({
       window.removeEventListener("resize", onResize);
       chart.dispose();
     };
-  }, [option]);
+  }, [option, effectiveTheme]);
 
   return (
     <section className="card p-4 sm:p-5 flex flex-col gap-3">

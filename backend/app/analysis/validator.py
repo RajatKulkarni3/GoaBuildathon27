@@ -97,9 +97,11 @@ def validate_apk_file(path: Path, filename: str, settings: Settings) -> Validati
                 )
 
             uncompressed_total = 0
+            actual_uncompressed_total = 0
             has_manifest = False
             dex_count = 0
             native_lib_count = 0
+            chunk_size = 64 * 1024
 
             for info in infos:
                 if _is_unsafe_zip_path(info.filename):
@@ -141,12 +143,53 @@ def validate_apk_file(path: Path, filename: str, settings: Settings) -> Validati
                 elif lower_name.startswith("lib/") and lower_name.endswith(".so"):
                     native_lib_count += 1
 
-            # Verify archive central directory/CRC integrity lightly (test first bad entry only if small)
+            # Verify archive structure before streaming decompression
             if not has_manifest:
                 raise ValidationError(
                     "This file is a ZIP archive, not an Android app (AndroidManifest.xml is missing).",
                     "missing_manifest",
                 )
+
+            # Bounded streaming decompression check (never trusts central-directory headers alone,
+            # never extracts to disk, and triggers Python ZipExtFile CRC-32 verification at EOF).
+            for info in infos:
+                if info.is_dir():
+                    continue
+                entry_actual = 0
+                with zf.open(info, "r") as stream:
+                    while True:
+                        chunk = stream.read(chunk_size)
+                        if not chunk:
+                            break
+                        entry_actual += len(chunk)
+                        actual_uncompressed_total += len(chunk)
+                        if actual_uncompressed_total > settings.max_uncompressed_bytes:
+                            raise ValidationError(
+                                f"Actual decompressed content exceeds the {settings.max_uncompressed_mb} MB "
+                                "safety limit (possible ZIP bomb with forged headers) and was stopped.",
+                                "zip_bomb",
+                            )
+                        if info.compress_size > 0 and entry_actual > 1_048_576:
+                            if (entry_actual / info.compress_size) > settings.max_compression_ratio:
+                                raise ValidationError(
+                                    "Actual compression ratio exceeds the safety limit "
+                                    "(possible ZIP bomb) and was stopped.",
+                                    "zip_bomb",
+                                )
+                        elif info.compress_size == 0 and entry_actual > 1_048_576:
+                            raise ValidationError(
+                                "Actual decompressed entry exceeds allowed size for declared "
+                                "compressed metadata (possible ZIP bomb) and was stopped.",
+                                "zip_bomb",
+                            )
+                if entry_actual != info.file_size:
+                    raise ValidationError(
+                        "Archive size metadata does not match actual decompressed content "
+                        "(corrupt or tampered file) and was stopped for safety.",
+                        "zip_header_mismatch",
+                    )
+
+            uncompressed_total = actual_uncompressed_total
 
     except ValidationError:
         raise

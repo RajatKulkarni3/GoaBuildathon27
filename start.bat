@@ -15,5 +15,5 @@ if not exist "frontend\dist" (
   call npm run build || exit /b 1
   popd
 )
-call uv sync --frozen --no-dev || exit /b 1
+call uv sync --frozen --no-dev --extra analysis --extra ml || exit /b 1
 call uv run uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000

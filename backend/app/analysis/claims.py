@@ -154,7 +154,7 @@ def detect_claim_from_message(message: str | None) -> str | None:
     for claim_key, info in CLAIM_CATALOGUE.items():
         keywords = info.get("keywords", ())
         for kw in keywords:  # type: ignore[union-attr]
-            if kw in low:
+            if re.search(rf"\b{re.escape(kw)}\b", low):
                 return claim_key
     return None
 

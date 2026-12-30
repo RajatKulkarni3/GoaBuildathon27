@@ -1,11 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
-import { useRef, useState, type DragEvent } from "react";
+import { useEffect, useRef, useState, type DragEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import { fetchClaims, fetchSamples, fetchScanDetail, uploadBatchScans, uploadScan } from "../api/client";
 import { getMessages } from "../i18n";
 import { useAppState } from "../components/AppContext";
 import { BandIcon, getBandStyle, UploadIcon } from "../components/Icons";
+import { getPlatform, type PendingSharedApk } from "../platform";
 
 const t = getMessages("en");
 
@@ -23,12 +24,65 @@ export function CheckPage() {
   const [stageLabel, setStageLabel] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [batchStatus, setBatchStatus] = useState<string | null>(null);
+  const [pendingShare, setPendingShare] = useState<PendingSharedApk | null>(null);
 
   const samplesQuery = useQuery({ queryKey: ["samples"], queryFn: fetchSamples });
   const claimsQuery = useQuery({ queryKey: ["claims"], queryFn: fetchClaims });
 
+  useEffect(() => {
+    const platform = getPlatform();
+    if (!platform.isNative) return;
+    let active = true;
+    let unsubscribe: (() => void) | null = null;
+
+    const applyShare = (info: PendingSharedApk) => {
+      if (!active) return;
+      if (info.error) {
+        setErrorMsg(info.error);
+        setPendingShare(null);
+      } else if (info.pending) {
+        setErrorMsg(null);
+        setPendingShare(info);
+      }
+    };
+
+    void platform.getPendingShare().then(applyShare);
+    void platform.onSharedApkReceived(applyShare).then((fn) => {
+      if (active) unsubscribe = fn;
+      else fn();
+    });
+
+    return () => {
+      active = false;
+      unsubscribe?.();
+    };
+  }, []);
+
+  async function handleConfirmPendingShare(): Promise<void> {
+    if (!pendingShare?.pending) return;
+    setErrorMsg(null);
+    setBusy(true);
+    setStageLabel("Sending shared file safely to your computer...");
+    try {
+      const queued = await getPlatform().uploadPendingShare(claimedType, pastedMessage);
+      setPendingShare(null);
+      setStageLabel(queued.stage_label || t.check.scanningTitle);
+      await pollUntilDone(queued.id);
+    } catch (err) {
+      setPendingShare(null);
+      setErrorMsg(err instanceof Error ? err.message : "Could not check the shared file.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleDiscardPendingShare(): Promise<void> {
+    await getPlatform().discardPendingShare();
+    setPendingShare(null);
+  }
+
   async function pollUntilDone(scanId: string): Promise<void> {
-    for (let i = 0; i < 90; i++) {
+    for (let i = 0; i < 130; i++) {
       const detail = await fetchScanDetail(scanId);
       setStageLabel(detail.stage_label || t.check.scanningTitle);
       if (detail.status === "done") {
@@ -38,7 +92,7 @@ export function CheckPage() {
       if (detail.status === "failed") {
         throw new Error(detail.error_message || "Could not check this file.");
       }
-      await new Promise((r) => setTimeout(r, 700));
+      await new Promise((r) => setTimeout(r, 750));
     }
     throw new Error("Checking took too long. Open History to check the status.");
   }
@@ -92,6 +146,47 @@ export function CheckPage() {
           {t.check.lead}
         </p>
       </div>
+
+      {/* Incoming Android Share-to-Scan confirmation card */}
+      {pendingShare?.pending && !busy && (
+        <section
+          role="region"
+          aria-label="Shared app waiting to be checked"
+          className="rounded-xl border-2 p-5 flex flex-col gap-3"
+          style={{
+            backgroundColor: "var(--review-bg)",
+            borderColor: "var(--review-border)",
+            color: "var(--review-ink)",
+          }}
+        >
+          <div>
+            <p className="m-0 font-bold text-base">Shared app ready to check</p>
+            <p className="m-0 mt-1 text-sm">
+              <strong>{pendingShare.filename || "shared.apk"}</strong>
+              {pendingShare.sizeBytes
+                ? ` (${(pendingShare.sizeBytes / (1024 * 1024)).toFixed(2)} MB)`
+                : ""}
+              . Nothing will be installed or opened on your phone. The temporary copy is deleted right after uploading.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => void handleConfirmPendingShare()}
+              className="btn-primary px-5 text-sm"
+            >
+              Check this app
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleDiscardPendingShare()}
+              className="btn-secondary px-5 text-sm"
+            >
+              Cancel and delete copy
+            </button>
+          </div>
+        </section>
+      )}
 
       {/* Main single calm upload card */}
       <div

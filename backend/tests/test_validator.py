@@ -119,3 +119,32 @@ def test_rejects_too_many_entries(tmp_path: Path) -> None:
     with pytest.raises(ValidationError) as exc:
         validate_apk_file(p, "many.apk", _settings(tmp_path))
     assert exc.value.code == "too_many_entries"
+
+
+def test_rejects_forged_zip_header_size(tmp_path: Path) -> None:
+    """Tampering with central-directory/local uncompressed size must be caught by streaming check."""
+    import struct
+
+    apk = _make_apk(
+        tmp_path / "forged.apk",
+        {"AndroidManifest.xml": b"x", "assets/payload.bin": b"A" * 4096},
+        compression=zipfile.ZIP_DEFLATED,
+    )
+    raw = bytearray(apk.read_bytes())
+    # Patch uncompressed file_size (offset +22 in local header, +24 in central dir) for payload.bin
+    local_idx = raw.find(b"PK\x03\x04", 1)
+    assert local_idx > 0
+    struct.pack_into("<I", raw, local_idx + 22, 8)
+    cd_idx = raw.find(b"PK\x01\x02", raw.find(b"assets/payload.bin") - 46)
+    if cd_idx == -1:
+        # Second central directory record belongs to assets/payload.bin
+        first_cd = raw.find(b"PK\x01\x02")
+        cd_idx = raw.find(b"PK\x01\x02", first_cd + 4)
+    assert cd_idx > 0
+    struct.pack_into("<I", raw, cd_idx + 24, 8)
+
+    tampered = tmp_path / "tampered.apk"
+    tampered.write_bytes(bytes(raw))
+    with pytest.raises(ValidationError) as exc:
+        validate_apk_file(tampered, "tampered.apk", _settings(tmp_path))
+    assert exc.value.code in {"zip_header_mismatch", "corrupt_zip", "zip_bomb"}

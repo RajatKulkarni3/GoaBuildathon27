@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
-import { fetchScanDetail, getExportUrl, type AnalysisReport } from "../api/client";
+import { downloadExport, fetchScanDetail, type AnalysisReport } from "../api/client";
 import { ChartCard } from "../components/ChartCard";
 import { useAppState } from "../components/AppContext";
 import { BandIcon, getBandStyle } from "../components/Icons";
@@ -388,20 +388,28 @@ export function ResultPage() {
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
-                <a
-                  href={getExportUrl(report.id, "json")}
-                  className="btn-secondary px-4 inline-flex items-center no-underline text-sm"
+                <button
+                  type="button"
+                  onClick={() => {
+                    void downloadExport(report.id, "json").catch((err) =>
+                      setShareNote(err instanceof Error ? err.message : "Could not export JSON."),
+                    );
+                  }}
+                  className="btn-secondary px-4 inline-flex items-center text-sm"
                 >
                   {t.result.exportJson}
-                </a>
-                <a
-                  href={getExportUrl(report.id, "html")}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="btn-secondary px-4 inline-flex items-center no-underline text-sm"
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void downloadExport(report.id, "html").catch((err) =>
+                      setShareNote(err instanceof Error ? err.message : "Could not export HTML."),
+                    );
+                  }}
+                  className="btn-secondary px-4 inline-flex items-center text-sm"
                 >
                   {t.result.exportHtml}
-                </a>
+                </button>
               </div>
             </div>
 
@@ -478,7 +486,11 @@ export function ResultPage() {
                       </p>
                     )}
                     {f.lesson_id && (
-                      <Link to="/help" className="text-xs font-semibold inline-block mt-1" style={{ color: "var(--accent-action)" }}>
+                      <Link
+                        to={`/help#lesson-${f.lesson_id}`}
+                        className="text-xs font-semibold inline-block mt-1"
+                        style={{ color: "var(--accent-action)" }}
+                      >
                         {t.result.learnMore} →
                       </Link>
                     )}

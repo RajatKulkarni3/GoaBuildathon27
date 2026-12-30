@@ -1,6 +1,6 @@
 # Vigil (APK Risk Analyser) — Progress Log
 
-Last updated: 2026-12-29
+Last updated: 2026-12-30
 
 ## Done
 - **Docs & Rules:** Synced `docs/MASTER_PROMPT.md`, `docs/SPEC.md`, `.agents/AGENTS.md`, `AGENTS.md`.
@@ -28,15 +28,46 @@ Last updated: 2026-12-29
   - Playwright screenshots visually reviewed at laptop (`1280×800`) and phone (`390×844`); polish applied for centered claim toggle, wrapping sample badges, and mobile Expert nav tabs.
   - Updated `ARCHITECTURE.md`, `THREAT_MODEL.md`, `DEPLOYMENT.md`, `MOBILE_TESTING.md`, `DEMO.md`, `README.md`, `.github/workflows/ci.yml`.
 
-## Verification Summary
-- Backend: `uv run ruff check . && uv run ruff format --check . && uv run pytest` — **28 passed**
-- Frontend: `npm run lint`, `npm run test` (**4 passed**), `npm run build`, `npm run test:e2e` (**2 passed**)
-- Android: `make android-debug` — **BUILD SUCCESSFUL** (`frontend/android/app/build/outputs/apk/debug/app-debug.apk`, 5.0 MB, gitignored)
+## Code Audit & Fixes (2026-12-30)
+Independent source-code review against `docs/PROGRESS.md`, `docs/MODEL_CARD.md`, `docs/THREAT_MODEL.md`, `docs/MOBILE_TESTING.md`, and `docs/SPEC.md` found and fixed:
+- **Docker / startup / CI crash fixed:** `backend/app/analysis/model_runner.py` imported `joblib` and `numpy` at module top level while `Dockerfile`, `start.sh`, `start.bat`, and `.github/workflows/ci.yml` (`frontend` job) installed `--no-dev` without `--extra analysis --extra ml`. `Dockerfile` also omitted `COPY rules/ ./rules/`, and `docker-compose.yml` set `read_only: true` without writable `/app/data` or `/app/uploads`. Fixed all five files and lazy-imported `joblib`/`numpy` in `model_runner.py`.
+- **Extractor safety & accuracy fixed:** `backend/app/analysis/extractor.py` now reads ZIP inspection samples via bounded `zf.open(...).read(65536)` (instead of `zf.read(...)[:65536]`), honors `callgraph_budget` with a deadline inside the DEX loop, prioritizes app-owned classes before SDKs when populating `method_api_map`, removes unused dead code (`xml_text`, `url_re`), and passes `registry_path` in `_minimal_zip_fallback`.
+- **Deep analyser honesty & reachability fixed:** `backend/app/analysis/deep_analysers.py` now performs bounded multi-hop BFS (up to depth 4) instead of single-hop reachability, uses word-boundary matching for brand `name_aliases`, clarifies when `cert_sha256` is not yet recorded in `rules/impersonation_registry.yaml`, and marks `hidden_payloads_status="could_not_analyse"` on `zip_fallback`.
+- **Model contribution honesty:** `ml/train.py` saves `selected_model_name="hist_gradient_boosting"` with `shap_explainer=None` and `base_estimator=lr_model`; `model_runner.py` now states explicitly when contributions come from a Logistic Regression linear surrogate rather than exact SHAP of the selected model.
+- **Safety guardrail & claim matching tightened:** `backend/app/analysis/explainer.py` expands the `"safe"` rejection guardrail to catch phrases like `"appears safe"`, `"harmless"`, `"no risk"`, and band-downplaying replies. `backend/app/analysis/claims.py` uses word-boundary regexes so `"postponed"`, `"powerful"`, `"defined"`, and `"billion"` do not trigger false claim hints.
+- **API list scaling:** `backend/app/api/routes.py` filters `band` in SQL and stops loading `report_json` blobs on `GET /api/scans`.
+- **Feature parity bug noted:** `ml/prepare.py` had `"android.content.Context.registerReceiver"` (missing leading `L`) causing `Landroid.content.Context.registerReceiver` to be dropped. Key fixed; requires retraining on a machine with `data/` to regenerate `ml/feature_map.yaml` and `models/`.
+- **Frontend fixes:** `ChartCard.tsx` now re-renders ECharts on Light/Dark theme toggle; `ResultPage.tsx` uses authenticated `downloadExport()` (Bearer token works in Wi-Fi mode) and links `"Learn more"` to `/help#lesson-<id>` with scroll-to-section in `HelpPage.tsx`; `ModelPage.tsx` computes confusion matrix total dynamically; `CheckPage.tsx` extends polling to cover the 60s backend timeout; `ConnectionPage.tsx` / `platform/index.ts` persist `tokenId` so token revoke survives reload.
+- **Regression tests added** in `backend/tests/test_analysis.py` (expanded LLM rejection, multi-hop reachability, word-boundary claim hints).
 
-## Pending Manual Follow-ups
-- Physical Android phone testing (`docs/MOBILE_TESTING.md`: USB tunnel, 100 MB upload, share-to-scan, cache deletion, back button, lost connection).
-- Run `gh auth login` to check GitHub Actions CI runs from CLI.
+## Remaining Gap Closure (2026-12-30)
+Completed all 6 follow-up engineering items without inventing hashes or weakening security defaults:
+1. **Android Share-to-Scan Bridge:** Added [ShareToScanPlugin.java](frontend/android/app/src/main/java/com/rajatkulkarni/apkriskanalyser/ShareToScanPlugin.java), registered it in `MainActivity.java` (`onCreate` + `onNewIntent` + startup stale-cache cleanup), wired `platform/index.ts`, and added confirmation/discard UI in `CheckPage.tsx`. Validates MIME/extension, ≤ 100 MB cap, and ZIP magic; uploads via native streaming `HttpURLConnection` (refusing plain HTTP to public hosts); always deletes temp cache copy in `finally` or on discard.
+2. **Android LAN Wi-Fi Mode & QR Pairing:** Kept release `src/main/res/xml/network_security_config.xml` strict (`localhost`/`127.0.0.1` only) and added Gradle debug override `src/debug/res/xml/network_security_config.xml` for local RFC1918 LAN pairing (since Android XML does not support CIDR ranges). Installed `qrcode` + `@types/qrcode` and updated `ConnectionPage.tsx` with scannable QR generation (`{"url","code"}`), `BarcodeDetector` camera scanning, and smart paste parsing.
+3. **ML Feature Parity & Impersonation Registry:** Fixed `Process.start` in `ml/prepare.py` and `ml/feature_map.yaml` to `Ljava/lang/Process;->start` (no longer matches `Thread;->start`), restored `Landroid.content.Context.registerReceiver` (`203/215` kept, `12` dropped = `5.58%`). Kept `cert_sha256: null` and `icon_sha256: null` in `rules/impersonation_registry.yaml` (official sources do not publish raw digests, and Vigil never invents hashes), adding explicit `validation_policy` fallback rules enforced in `deep_analysers.py`.
+4. **Streaming ZIP Validator Hardening:** Updated `backend/app/analysis/validator.py` with bounded streaming decompression verification via `zf.open(info, "r")` (no disk extraction), checking actual decompressed byte counts, compression ratios, metadata consistency, and CRC-32 integrity.
+5. **Backend Test Coverage:** Added `test_rejects_forged_zip_header_size` (`test_validator.py`), `test_feature_map_yaml_vectorization_and_parity` and `test_impersonation_registry_policy_and_verified_cert_fixture` (`test_analysis.py`), and `test_real_binary_apk_exercises_androguard_extraction` (`test_api.py`, constructing a spec-valid binary AXML + DEX 035 APK in memory with zero committed APKs).
+6. **Docs Updated:** Updated `MOBILE_TESTING.md`, `THREAT_MODEL.md`, and `PROGRESS.md`.
+
+## Verification Summary
+- **Verified in this Windows checkout (2026-12-30):**
+  - Installed `uv 0.14.0` + Python `3.12.16` and synced `--frozen --extra dev --extra analysis --extra ml` (72 packages including `androguard==4.1.4`, `scikit-learn==1.10.0`, `shap==0.54.1`).
+  - Backend `uv run ruff check .` — **All checks passed (0 errors)**.
+  - Backend `uv run ruff format --check .` — **49 files already formatted**.
+  - Backend `uv run pytest -v` — **33 passed (33)** in 12.95s (including real Androguard extraction of in-memory binary AXML + DEX 035 APK, forged ZIP header check, `ml/feature_map.yaml` parity/vectorization, and impersonation registry policy tests; 1 upstream `StarletteDeprecationWarning`).
+  - Frontend `npm install qrcode @types/qrcode` — **succeeded** (265 packages; npm audit reported 2 vulnerabilities: 1 moderate, 1 high).
+  - Frontend `npm run lint` (`tsc -b --noEmit`) — **passed** (0 errors).
+  - Frontend `npm run test` (`vitest run`) — **4 passed (4)** (351 ms).
+  - Frontend `npm run build` (`vite build`) — **passed** (1.08s; 708 modules; warning: single 1,480.8 kB chunk).
+  - `git diff --check` — **clean**.
+- **Skipped (missing local data/hardware/SDK on this Windows host):**
+  - `ml/prepare.py` + `ml/train.py` retraining (`data/` and `models/` are absent in this checkout).
+  - Android Gradle build (`make android-debug`) — JDK 21 and Android SDK are not installed on this host.
+  - Physical Android phone checklist (`docs/MOBILE_TESTING.md`), Playwright E2E (`npm run test:e2e`), Docker build (`docker compose up --build`), 50+ benign F-Droid APK false-alarm check, and 3-person non-technical user test.
+
+## Remaining Manual Steps
+- Re-run `ml/prepare.py` and `ml/train.py` where `data/` exists so `models/` matches the updated `203/215` feature map (`Process.start` + `registerReceiver` fixes).
+- Install JDK 21 & Android SDK on this machine (or build in GitHub Actions CI) to compile `ShareToScanPlugin.java` / `MainActivity.java`, then test all physical-phone items in `docs/MOBILE_TESTING.md` (USB tunnel, 100 MB upload, share-to-scan from WhatsApp/Files, LAN Wi-Fi QR pairing, cache deletion, back button, lost connection).
+- Populate `cert_sha256` / `icon_sha256` in `rules/impersonation_registry.yaml` only by inspecting official signed APKs with `apksigner verify --print-certs`.
 - Download 50+ benign F-Droid APKs into gitignored `data/benign_apks/` and run `uv run python ml/evaluate.py` to measure false alarms.
-- Conduct non-technical user test with 3+ participants and record feedback.
-- Docker daemon was not running locally (CI builds the Docker image).
-- P3 live emulator execution intentionally off by default pending clean dedicated emulator setup.
+- Conduct 3-person non-technical user test and record findings.

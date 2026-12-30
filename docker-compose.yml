@@ -17,7 +17,14 @@ services:
       retries: 3
       start_period: 5s
     read_only: true
+    volumes:
+      - vigil_data:/app/data
+      - ./models:/app/models:ro
     tmpfs:
       - /tmp
+      - /app/uploads
     security_opt:
       - no-new-privileges:true
+
+volumes:
+  vigil_data:

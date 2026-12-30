@@ -11,6 +11,7 @@ CRITICAL SAFETY RULES:
 from __future__ import annotations
 
 import json
+import re
 from typing import Any
 
 from app.analysis.schemas import ClaimCheckResult, ExplanationOutput, Finding, ScoreBreakdown
@@ -144,6 +145,27 @@ def build_safe_llm_payload(
     }
 
 
+_UNSAFE_LLM_RE = re.compile(
+    r"\b("
+    r"is safe|looks safe|seems safe|appears safe|feels safe|probably safe|"
+    r"completely safe|100%\s*safe|safe to install|safe to use|safe to open|"
+    r"harmless|risk[-\s]?free|no risk|not dangerous"
+    r")\b",
+    re.IGNORECASE,
+)
+
+
+def _llm_violates_safety(text: str, band: str) -> bool:
+    if _UNSAFE_LLM_RE.search(text):
+        return True
+    low = text.lower()
+    if "low risk" in low:
+        return True
+    if band == "High risk" and "no major indicators" in low:
+        return True
+    return band == "Needs review" and "no major indicators" in low
+
+
 def explain_result(
     score: ScoreBreakdown,
     findings: list[Finding],
@@ -185,12 +207,8 @@ def explain_result(
 
         if not text:
             return template
-        # Safety guardrail: reject LLM output that calls the app "safe"
-        if (
-            " is safe" in text.lower()
-            or "completely safe" in text.lower()
-            or "100% safe" in text.lower()
-        ):
+        # Safety guardrail: reject LLM output that calls the app "safe" or downplays its band
+        if _llm_violates_safety(text, score.band):
             return template.model_copy(update={"provider": "gemini_fallback_template"})
 
         return template.model_copy(

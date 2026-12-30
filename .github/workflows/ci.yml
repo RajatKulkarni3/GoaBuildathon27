@@ -35,7 +35,7 @@ jobs:
         with:
           version: "0.13.14"
           python-version: "3.12"
-      - run: uv sync --frozen --no-dev
+      - run: uv sync --frozen --no-dev --extra analysis --extra ml
       - name: Install frontend dependencies
         working-directory: frontend
         run: npm ci

@@ -15,8 +15,10 @@ from app.core.config import Settings
 WORKER_SCRIPT = r"""
 import hashlib
 import json
+import math
 import re
 import sys
+import time
 import zipfile
 from pathlib import Path
 
@@ -96,7 +98,6 @@ def extract_with_androguard(apk_path: Path, callgraph_budget: float = 15.0) -> d
     try:
         xml_obj = apk.get_android_manifest_xml()
         if xml_obj is not None:
-            xml_text = xml_obj.tag
             for elem in xml_obj.iter():
                 tag = elem.tag.split("}")[-1] if "}" in elem.tag else elem.tag
                 name_attr = None
@@ -148,7 +149,6 @@ def extract_with_androguard(apk_path: Path, callgraph_budget: float = 15.0) -> d
         pass
 
     # Lightweight ZIP inspection for hidden payloads (embedded DEX/APK + entropy)
-    import math
     def shannon_entropy(data: bytes) -> float:
         if not data:
             return 0.0
@@ -168,16 +168,37 @@ def extract_with_androguard(apk_path: Path, callgraph_budget: float = 15.0) -> d
                 lower.endswith((".bin", ".dat", ".jar", ".apk", ".so", ".enc", ".zip"))
             ):
                 try:
-                    sample = zf.read(info.filename)[:65536]
+                    with zf.open(info.filename, "r") as entry_stream:
+                        sample = entry_stream.read(65536)
                     entry_meta["magic_hex"] = sample[:8].hex()
                     entry_meta["entropy"] = shannon_entropy(sample)
                 except Exception:
                     pass
             result["zip_entries"].append(entry_meta)
 
-    # DEX bytecode scan (bounded for speed & memory safety)
-    url_re = re.compile(rb"https?://[a-zA-Z0-9.-]+(?::\d+)?(?:/[a-zA-Z0-9._~:/?#\[\]@!$&'()*+,;=%-]*)?")
+    # DEX bytecode scan (bounded for speed, time budget, & memory safety)
     domain_re = re.compile(rb"https?://([a-zA-Z0-9.-]+\.[a-zA-Z]{2,})")
+    lib_prefixes = (
+        "Landroid/support/",
+        "Landroidx/",
+        "Lkotlin/",
+        "Lkotlinx/",
+        "Lcom/google/android/gms/",
+        "Lcom/google/firebase/",
+        "Lcom/google/gson/",
+        "Lcom/google/common/",
+        "Lcom/squareup/okhttp",
+        "Lokhttp3/",
+        "Lretrofit2/",
+        "Lcom/bumptech/glide/",
+        "Lcom/facebook/",
+        "Lorg/apache/",
+        "Lio/reactivex/",
+        "Lorg/json/",
+        "Lorg/slf4j/",
+        "Lcom/getcapacitor/",
+        "Lorg/apache/cordova/",
+    )
     command_candidates = (
         "su",
         "chmod",
@@ -197,15 +218,28 @@ def extract_with_androguard(apk_path: Path, callgraph_budget: float = 15.0) -> d
     urls = set()
     domains = set()
     method_api_map = {}
+    deadline = time.monotonic() + max(float(callgraph_budget), 1.0)
+    budget_hit = False
 
     dex_names = [n for n in apk.get_files() if n.endswith(".dex") and "/" not in n][:8]
     for dex_name in dex_names:
+        if time.monotonic() >= deadline:
+            budget_hit = True
+            break
         try:
             raw_dex = apk.get_file(dex_name)
             if not raw_dex:
                 continue
             d = DEX(raw_dex)
-            for cls in d.get_classes():
+            dex_classes = list(d.get_classes())
+            # Inspect app-owned classes first so large SDKs don't starve method_api_map
+            dex_classes.sort(
+                key=lambda c: 1 if any(c.get_name().startswith(p) for p in lib_prefixes) else 0
+            )
+            for cls in dex_classes:
+                if time.monotonic() >= deadline:
+                    budget_hit = True
+                    break
                 cname = cls.get_name()
                 if len(classes) < 2500:
                     classes.add(cname)
@@ -219,7 +253,6 @@ def extract_with_androguard(apk_path: Path, callgraph_budget: float = 15.0) -> d
                     for ins in code.get_bc().get_instructions():
                         out = ins.get_output()
                         if "L" in out and "->" in out:
-                            # e.g. Ljava/lang/Runtime;->exec
                             token = out.split(",")[-1].strip()
                             if token.startswith("L") and "->" in token:
                                 sig = token.split("(")[0]
@@ -248,6 +281,12 @@ def extract_with_androguard(apk_path: Path, callgraph_budget: float = 15.0) -> d
             result["partial"] = True
             result["errors"].append(f"dex({dex_name}): {exc}")
 
+    if budget_hit:
+        result["partial"] = True
+        result["errors"].append(
+            f"DEX/call-graph scan hit {callgraph_budget:.0f}s time budget; partial results returned."
+        )
+
     result["api_calls"] = sorted(api_calls)[:3000]
     result["classes"] = sorted(classes)[:2500]
     result["commands"] = sorted(commands)
@@ -264,7 +303,9 @@ if __name__ == "__main__":
 """
 
 
-def _minimal_zip_fallback(apk_path: Path, error_note: str) -> ExtractionResult:
+def _minimal_zip_fallback(
+    apk_path: Path, error_note: str, registry_path: Path | None = None
+) -> ExtractionResult:
     """Fallback partial extractor when Androguard fails or times out."""
     zip_entries: list[dict[str, object]] = []
     errors = [error_note]
@@ -282,7 +323,9 @@ def _minimal_zip_fallback(apk_path: Path, error_note: str) -> ExtractionResult:
         extractor_used="zip_fallback",
         errors=errors,
     )
-    extraction.deep = run_deep_analysis(extraction, zip_entries=zip_entries, method_api_map={})
+    extraction.deep = run_deep_analysis(
+        extraction, zip_entries=zip_entries, method_api_map={}, registry_path=registry_path
+    )
     return extraction
 
 
@@ -306,19 +349,32 @@ def extract_apk(apk_path: Path, settings: Settings) -> ExtractionResult:
         return _minimal_zip_fallback(
             apk_path,
             f"Extraction timed out after {settings.analyser_timeout_seconds}s; partial result returned.",
+            registry_path=settings.registry_path,
         )
     except OSError as exc:
-        return _minimal_zip_fallback(apk_path, f"Extractor subprocess failed to start: {exc}")
+        return _minimal_zip_fallback(
+            apk_path,
+            f"Extractor subprocess failed to start: {exc}",
+            registry_path=settings.registry_path,
+        )
 
     if proc.returncode != 0 or not proc.stdout.strip():
         stderr_snippet = (proc.stderr or "").strip().splitlines()
         msg = stderr_snippet[-1][:240] if stderr_snippet else f"exit code {proc.returncode}"
-        return _minimal_zip_fallback(apk_path, f"Androguard could not finish parsing ({msg}).")
+        return _minimal_zip_fallback(
+            apk_path,
+            f"Androguard could not finish parsing ({msg}).",
+            registry_path=settings.registry_path,
+        )
 
     try:
         raw = json.loads(proc.stdout.strip().splitlines()[-1])
     except json.JSONDecodeError as exc:
-        return _minimal_zip_fallback(apk_path, f"Extractor output could not be decoded: {exc}")
+        return _minimal_zip_fallback(
+            apk_path,
+            f"Extractor output could not be decoded: {exc}",
+            registry_path=settings.registry_path,
+        )
 
     zip_entries = raw.pop("zip_entries", [])
     method_api_map = raw.pop("method_api_map", {})

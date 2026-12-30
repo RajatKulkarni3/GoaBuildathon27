@@ -148,7 +148,7 @@ export function ModelPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <ChartCard
-          title="Confusion matrix on unseen test split (1,444 apps)"
+          title={`Confusion matrix on unseen test split (${(cm.tn + cm.fp + cm.fn + cm.tp).toLocaleString()} apps)`}
           takeaway={`Caught ${cm.tp} malware apps, missed ${cm.fn}, flagged ${cm.fp} benign apps.`}
           height={250}
           option={{

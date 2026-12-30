@@ -5,8 +5,20 @@
 version: 1
 note: >
   Official Android package names are listed from public official store references.
-  Signing certificate SHA-256 hashes are intentionally null until verified directly from
-  official signed releases. Mismatched package names for matching brand names are still flagged.
+  Signing certificate SHA-256 hashes and icon hashes are intentionally null because
+  banks and government portals do not publish raw signing certificate digests in open
+  documentation, and Vigil's non-negotiable policy forbids inventing hashes.
+  When cert_sha256 is null, fallback validation rules below apply deterministically.
+
+validation_policy:
+  match_mode: word_boundary
+  flag_lookalike_package_mismatch: true
+  when_cert_unverified: partial
+  require_official_store_reminder: true
+  populate_instructions: >
+    Extract the genuine official APK on a trusted device/source and run:
+    apksigner verify --print-certs <official.apk>
+    Record the SHA-256 digest and source_url before replacing null.
 
 apps:
   - brand: State Bank of India (YONO SBI)

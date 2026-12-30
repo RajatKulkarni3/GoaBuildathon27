@@ -116,6 +116,48 @@ export function getExportUrl(scanId: string, format: "json" | "html"): string {
   return apiUrl(`/api/scans/${encodeURIComponent(scanId)}/export?format=${format}`);
 }
 
+export async function downloadExport(scanId: string, format: "json" | "html"): Promise<void> {
+  const response = await fetch(getExportUrl(scanId, format), {
+    headers: authHeaders({ Accept: format === "html" ? "text/html" : "application/json" }),
+  });
+  if (!response.ok) {
+    let detail = `Export failed (${response.status})`;
+    try {
+      const body = (await response.json()) as { detail?: string };
+      if (body?.detail) detail = body.detail;
+    } catch {
+      // ignore non-json error body
+    }
+    throw new Error(detail);
+  }
+  const blob = await response.blob();
+  const objectUrl = URL.createObjectURL(blob);
+  try {
+    if (format === "html") {
+      const opened = window.open(objectUrl, "_blank", "noopener,noreferrer");
+      if (!opened) {
+        const a = document.createElement("a");
+        a.href = objectUrl;
+        a.download = `vigil-report-${scanId.slice(0, 16)}.html`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      }
+      setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+    } else {
+      const a = document.createElement("a");
+      a.href = objectUrl;
+      a.download = `vigil-report-${scanId.slice(0, 16)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(objectUrl);
+    }
+  } catch {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
 export const createPairingCode = (): Promise<PairingCreateResponse> =>
   fetchJson<PairingCreateResponse>("/api/pairing/create", { method: "POST" });
 

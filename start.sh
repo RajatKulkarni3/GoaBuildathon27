@@ -11,5 +11,5 @@ echo "Docker daemon is not running; starting locally with uv on http://127.0.0.1
 if [ ! -d frontend/dist ]; then
   (cd frontend && npm ci && npm run build)
 fi
-uv sync --frozen --no-dev
+uv sync --frozen --no-dev --extra analysis --extra ml
 exec uv run uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000

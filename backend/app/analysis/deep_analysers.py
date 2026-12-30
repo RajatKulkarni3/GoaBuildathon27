@@ -10,6 +10,8 @@ Analysers:
 
 from __future__ import annotations
 
+import re
+from collections import deque
 from pathlib import Path
 from typing import Any
 
@@ -290,11 +292,13 @@ def analyse_hidden_payloads(
     return evidence[:30], hidden_code_signals
 
 
-def _load_registry(registry_path: Path | None) -> list[dict[str, Any]]:
+def _load_registry_with_policy(
+    registry_path: Path | None,
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     if registry_path is None or not registry_path.is_file():
-        return []
+        return [], {}
     raw = yaml.safe_load(registry_path.read_text(encoding="utf-8")) or {}
-    return list(raw.get("apps", []))
+    return list(raw.get("apps", [])), dict(raw.get("validation_policy") or {})
 
 
 def analyse_impersonation(
@@ -303,14 +307,21 @@ def analyse_impersonation(
 ) -> ImpersonationCheckResult:
     """Compare app name, package name, icon hash, and signing cert against verified-source registry.
 
-    Never invents certificate hashes: entries without verified cert_sha256 report partial verification.
+    Never invents certificate hashes: entries without verified cert_sha256 report partial verification
+    and apply deterministic fallback rules from `validation_policy`.
     """
-    entries = _load_registry(registry_path)
+    entries, policy = _load_registry_with_policy(registry_path)
     if not entries:
         return ImpersonationCheckResult(
             status="could_not_analyse",
             note="Local impersonation registry is empty or not found.",
         )
+
+    flag_lookalike = bool(policy.get("flag_lookalike_package_mismatch", True))
+    use_word_boundary = str(policy.get("match_mode", "word_boundary")) == "word_boundary"
+    unverified_status = str(policy.get("when_cert_unverified", "partial"))
+    if unverified_status not in {"ok", "partial", "could_not_analyse", "not_run"}:
+        unverified_status = "partial"
 
     app_name = (extraction.app_name or "").strip().lower()
     pkg = (extraction.package_name or "").strip().lower()
@@ -328,7 +339,15 @@ def analyse_impersonation(
             str(entry.get("icon_sha256")).strip().lower() if entry.get("icon_sha256") else ""
         )
 
-        name_match = bool(app_name and any(alias and alias in app_name for alias in aliases))
+        if use_word_boundary:
+            name_match = bool(
+                app_name
+                and any(
+                    alias and re.search(rf"\b{re.escape(alias)}\b", app_name) for alias in aliases
+                )
+            )
+        else:
+            name_match = bool(app_name and any(alias and alias in app_name for alias in aliases))
         pkg_match = bool(pkg and official_pkg and pkg == official_pkg)
         icon_match = bool(icon and official_icon and icon == official_icon)
 
@@ -371,7 +390,7 @@ def analyse_impersonation(
                 )
 
         # Lookalike package name mismatch (e.g., claims SBI/electricity name with unrelated package)
-        if name_match and official_pkg and pkg and pkg != official_pkg:
+        if flag_lookalike and name_match and official_pkg and pkg and pkg != official_pkg:
             return ImpersonationCheckResult(
                 status="ok",
                 matched_brand=brand,
@@ -381,12 +400,16 @@ def analyse_impersonation(
                 cert_verified_in_registry=bool(official_cert),
                 note=(
                     f"App name resembles {brand} (official package: {official_pkg}), "
+                    f"but this file uses a different package ({extraction.package_name}). "
+                    "Note: official certificate SHA-256 is not yet recorded in the local registry."
+                    if not official_cert
+                    else f"App name resembles {brand} (official package: {official_pkg}), "
                     f"but this file uses a different package ({extraction.package_name})."
                 ),
             )
 
         return ImpersonationCheckResult(
-            status="partial",
+            status=unverified_status,  # type: ignore[arg-type]
             matched_brand=brand,
             matched_package=official_pkg,
             match_reason=match_reason,
@@ -407,8 +430,9 @@ def analyse_impersonation(
 def analyse_reachability(
     extraction: ExtractionResult,
     method_api_map: dict[str, list[str]],
+    max_depth: int = 4,
 ) -> tuple[list[CallPathEvidence], str]:
-    """Check whether app entry-point classes directly reference sensitive APIs.
+    """Check whether app entry points can reach sensitive APIs (bounded BFS up to max_depth).
 
     Returns static reachability indicators with honest caveats.
     """
@@ -421,36 +445,52 @@ def analyse_reachability(
         if comp:
             entry_classes.add("L" + comp.replace(".", "/") + ";")
 
+    entry_methods = [
+        method_sig
+        for method_sig in method_api_map
+        if not any(method_sig.split("->", 1)[0].startswith(p) for p, _ in KNOWN_LIBRARY_PREFIXES)
+        and (
+            method_sig.split("->", 1)[0] in entry_classes
+            or any(
+                method_sig.split("->", 1)[0].endswith(name.replace(".", "/") + ";")
+                for name in ("Receiver", "Service", "Activity")
+            )
+        )
+    ]
+
     paths: list[CallPathEvidence] = []
     seen: set[tuple[str, str]] = set()
 
-    for method_sig, calls in method_api_map.items():
-        cls_name = method_sig.split("->", 1)[0]
-        if any(cls_name.startswith(prefix) for prefix, _ in KNOWN_LIBRARY_PREFIXES):
-            continue
-        is_entry = cls_name in entry_classes or any(
-            cls_name.endswith(name.replace(".", "/") + ";")
-            for name in ("Receiver", "Service", "Activity")
-        )
-        if not is_entry:
-            continue
-        for call in calls:
-            for api_sig, label in SENSITIVE_APIS:
-                if api_sig in call:
-                    key = (method_sig, label)
-                    if key in seen:
-                        continue
-                    seen.add(key)
-                    paths.append(
-                        CallPathEvidence(
-                            entry_point=method_sig,
-                            sensitive_api=f"{label} ({call})",
-                            path=[method_sig, call],
+    for start_method in entry_methods:
+        queue: deque[tuple[str, list[str]]] = deque([(start_method, [start_method])])
+        visited: set[str] = {start_method}
+        while queue:
+            current, path = queue.popleft()
+            if len(path) - 1 >= max_depth:
+                continue
+            for call in method_api_map.get(current, []):
+                matched_sensitive = None
+                for api_sig, label in SENSITIVE_APIS:
+                    if api_sig in call:
+                        matched_sensitive = (label, call)
+                        break
+                if matched_sensitive is not None:
+                    label, target = matched_sensitive
+                    key = (start_method, label)
+                    if key not in seen:
+                        seen.add(key)
+                        paths.append(
+                            CallPathEvidence(
+                                entry_point=start_method,
+                                sensitive_api=f"{label} ({target})",
+                                path=[*path, target],
+                            )
                         )
-                    )
-                    break
-        if len(paths) >= 20:
-            break
+                        if len(paths) >= 20:
+                            return paths, "ok"
+                if call in method_api_map and call not in visited:
+                    visited.add(call)
+                    queue.append((call, [*path, call]))
 
     return paths, "ok"
 
@@ -551,8 +591,15 @@ def run_deep_analysis(
     reachable_paths, reach_status = analyse_reachability(extraction, mmap)
     source_sink, ss_status = analyse_source_to_sink(extraction, mmap)
 
+    if extraction.extractor_used == "zip_fallback":
+        hidden_status = "could_not_analyse"
+    elif extraction.partial and not entries:
+        hidden_status = "partial"
+    else:
+        hidden_status = "ok"
+
     return DeepAnalysisResult(
-        hidden_payloads_status="partial" if extraction.partial and not entries else "ok",
+        hidden_payloads_status=hidden_status,
         hidden_payloads=hidden_payloads,
         has_hidden_code_signals=has_hidden,
         impersonation_status=impersonation.status,

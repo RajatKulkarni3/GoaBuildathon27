@@ -1,4 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  Release/default Network Security Configuration (strict):
+  - Blocks all arbitrary cleartext HTTP traffic on the internet.
+  - Allows cleartext ONLY to localhost and 127.0.0.1 for USB mode (adb reverse tcp:8000 tcp:8000).
+  - Android XML does not support CIDR ranges (e.g. 192.168.0.0/16) or wildcards.
+    * For debug builds (assembleDebug), src/debug/res/xml/network_security_config.xml
+      overrides this to permit local RFC1918 LAN Wi-Fi pairing without affecting release builds.
+    * For a release build used over trusted home Wi-Fi without HTTPS, either terminate TLS
+      on a proxy or add your specific static LAN IP (e.g. <domain>192.168.1.50</domain>) below.
+-->
 <network-security-config>
     <base-config cleartextTrafficPermitted="false" />
     <domain-config cleartextTrafficPermitted="true">

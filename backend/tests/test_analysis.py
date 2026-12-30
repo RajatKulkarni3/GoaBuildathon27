@@ -207,6 +207,164 @@ def test_llm_explainer_never_sends_raw_apk_strings_and_rejects_safe() -> None:
     assert exp_fb.provider == "gemini_fallback_template"
     assert "safe" not in exp_fb.summary.lower()
 
+    sneaky_llm = FakeLLM("Overall this app appears safe and harmless.")
+    exp_sneaky = explain_result(
+        score, findings, claim, "x.apk", _settings(), cat_map, llm_client=sneaky_llm
+    )
+    assert exp_sneaky.provider == "gemini_fallback_template"
+
+    downplay_llm = FakeLLM("It looks low risk overall.")
+    exp_downplay = explain_result(
+        score, findings, claim, "x.apk", _settings(), cat_map, llm_client=downplay_llm
+    )
+    assert exp_downplay.provider == "gemini_fallback_template"
+
+
+def test_transitive_reachability_and_word_boundary_claims() -> None:
+    ext = ExtractionResult(
+        app_name="YONO SBI Helper",
+        package_name="com.unrelated.helper",
+        cert_sha256="deadbeef",
+        receivers=["com.scam.SmsReceiver"],
+    )
+    deep = run_deep_analysis(
+        ext,
+        zip_entries=[],
+        method_api_map={
+            "Lcom/scam/SmsReceiver;->onReceive": ["Lcom/scam/Helper;->forward"],
+            "Lcom/scam/Helper;->forward": ["Landroid/telephony/SmsManager;->sendTextMessage"],
+        },
+        registry_path=REGISTRY_PATH,
+    )
+    assert len(deep.reachable_paths) == 1
+    assert len(deep.reachable_paths[0].path) == 3
+    assert deep.impersonation.cert_mismatch is True
+    assert "not yet recorded" in deep.impersonation.note.lower()
+
+    # Substring false-positive words like "postponed", "powerful", or "defined" must not trigger claim hints
+    claim_clean = check_promise_vs_capabilities(
+        [],
+        claimed_type="not_sure",
+        pasted_message="The meeting was postponed; a powerful team defined the plan for a billion users.",
+    )
+    assert claim_clean.message_hint_detected is None
+
+
+def test_feature_map_yaml_vectorization_and_parity() -> None:
+    import yaml
+
+    fmap_path = REPO_ROOT / "ml" / "feature_map.yaml"
+    fmap = yaml.safe_load(fmap_path.read_text(encoding="utf-8"))
+    cols = fmap["columns"]
+    dropped = fmap["dropped"]
+    assert fmap["kept_count"] == len(cols)
+    assert fmap["dropped_count"] == len(dropped)
+    assert fmap["kept_count"] + fmap["dropped_count"] == fmap["total_source_columns"]
+
+    feature_names = [c["name"] for c in cols]
+    feature_rules = {c["name"]: c for c in cols}
+    assert feature_rules["Process.start"]["pattern"] == "Ljava/lang/Process;->start"
+    assert (
+        feature_rules["Landroid.content.Context.registerReceiver"]["pattern"]
+        == "Landroid/content/Context;->registerReceiver"
+    )
+
+    # Thread;->start must NOT trigger Process.start
+    ext_thread_only = ExtractionResult(
+        permissions=["android.permission.READ_SMS"],
+        intent_actions=["android.intent.action.BOOT_COMPLETED"],
+        api_calls=["Ljava/lang/Thread;->start"],
+        commands=["chmod"],
+    )
+    vec = vectorize_extraction(ext_thread_only, feature_names, feature_rules)
+    assert int(vec[feature_names.index("Process.start")]) == 0
+    assert int(vec[feature_names.index("READ_SMS")]) == 1
+    assert int(vec[feature_names.index("android.intent.action.BOOT_COMPLETED")]) == 1
+    assert int(vec[feature_names.index("chmod")]) == 1
+
+    ext_process = ExtractionResult(api_calls=["Ljava/lang/Process;->start"])
+    vec_p = vectorize_extraction(ext_process, feature_names, feature_rules)
+    assert int(vec_p[feature_names.index("Process.start")]) == 1
+
+
+def test_impersonation_registry_policy_and_verified_cert_fixture(tmp_path: Path) -> None:
+    import yaml
+
+    real_reg = yaml.safe_load(REGISTRY_PATH.read_text(encoding="utf-8"))
+    assert len(real_reg["apps"]) == 7
+    assert real_reg["validation_policy"]["match_mode"] == "word_boundary"
+    for entry in real_reg["apps"]:
+        assert entry["source_url"].startswith("https://")
+        assert entry["package_name"]
+        # Non-negotiable rule: never invent certificate hashes
+        assert entry["cert_sha256"] is None
+
+    # Matching official package with unverified cert reports partial status (never falsely verified)
+    ext_official = ExtractionResult(
+        app_name="UMANG",
+        package_name="in.gov.umang.negd.g2c",
+        cert_sha256="aaaa1111",
+    )
+    deep_off = run_deep_analysis(ext_official, registry_path=REGISTRY_PATH)
+    assert deep_off.impersonation.status == "partial"
+    assert deep_off.impersonation.cert_verified_in_registry is False
+    assert deep_off.impersonation.cert_mismatch is False
+
+    # Word-boundary prevents substring false positive ("chumang" does not contain word "umang")
+    ext_unrelated = ExtractionResult(
+        app_name="Chumang Notes",
+        package_name="com.example.chumang",
+    )
+    deep_unrel = run_deep_analysis(ext_unrelated, registry_path=REGISTRY_PATH)
+    assert deep_unrel.impersonation.matched_brand is None
+
+    # Synthetic test-only registry fixture proves verified cert match & mismatch paths
+    synth_reg = tmp_path / "synth_registry.yaml"
+    synth_reg.write_text(
+        yaml.safe_dump(
+            {
+                "version": 1,
+                "validation_policy": {
+                    "match_mode": "word_boundary",
+                    "flag_lookalike_package_mismatch": True,
+                    "when_cert_unverified": "partial",
+                },
+                "apps": [
+                    {
+                        "brand": "Example Test Bank",
+                        "package_name": "com.example.bank",
+                        "name_aliases": ["example test bank"],
+                        "cert_sha256": "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff",
+                        "icon_sha256": None,
+                        "source_url": "https://example.invalid/test-fixture",
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    mismatch = run_deep_analysis(
+        ExtractionResult(
+            app_name="Example Test Bank",
+            package_name="com.example.bank",
+            cert_sha256="ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        ),
+        registry_path=synth_reg,
+    )
+    assert mismatch.impersonation.cert_mismatch is True
+    assert mismatch.impersonation.cert_verified_in_registry is True
+
+    match = run_deep_analysis(
+        ExtractionResult(
+            app_name="Example Test Bank",
+            package_name="com.example.bank",
+            cert_sha256="00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff",
+        ),
+        registry_path=synth_reg,
+    )
+    assert match.impersonation.cert_mismatch is False
+    assert match.impersonation.cert_verified_in_registry is True
+
 
 def test_matching_claim_never_lowers_score() -> None:
     ext = ExtractionResult(permissions=["android.permission.READ_SMS"])

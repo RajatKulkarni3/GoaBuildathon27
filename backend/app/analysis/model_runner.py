@@ -6,9 +6,6 @@ import json
 from pathlib import Path
 from typing import Any
 
-import joblib
-import numpy as np
-
 from app.analysis.schemas import (
     ExtractionResult,
     FeatureContribution,
@@ -30,6 +27,10 @@ def load_model_bundle(models_dir: Path) -> dict[str, Any] | None:
     mtime = bundle_path.stat().st_mtime
     if _cached_bundle is not None and _cached_bundle_mtime == mtime:
         return _cached_bundle
+    try:
+        import joblib
+    except ImportError:
+        return None
     bundle = joblib.load(bundle_path)
     _cached_bundle = bundle
     _cached_bundle_mtime = mtime
@@ -47,8 +48,10 @@ def vectorize_extraction(
     extraction: ExtractionResult,
     feature_names: list[str],
     feature_rules: dict[str, dict[str, Any]],
-) -> np.ndarray:
+) -> Any:
     """Convert ExtractionResult into an exact binary feature vector matching training order."""
+    import numpy as np
+
     perms_upper = {p.upper() for p in extraction.permissions}
     perms_short = {p.rsplit(".", 1)[-1].upper() for p in extraction.permissions}
     intents_upper = {i.upper() for i in extraction.intent_actions}
@@ -87,10 +90,24 @@ def run_model_inference(
     extraction: ExtractionResult,
     models_dir: Path,
 ) -> tuple[ModelOutput, list[PermissionComparisonItem]]:
-    """Predict calibrated malware probability, SHAP contributions, and novelty warning.
+    """Predict calibrated malware probability, SHAP/surrogate contributions, and novelty warning.
 
     Returns graceful unavailable output if no trained model artifact exists yet.
     """
+    try:
+        import numpy as np
+    except ImportError:
+        return (
+            ModelOutput(
+                available=False,
+                note=(
+                    "Optional ML dependencies are not installed in this environment. "
+                    "Scoring used deterministic static rules only."
+                ),
+            ),
+            [],
+        )
+
     bundle = load_model_bundle(models_dir)
     if bundle is None:
         return (
@@ -136,6 +153,15 @@ def run_model_inference(
     if vals is None and base_estimator is not None and hasattr(base_estimator, "coef_"):
         coefs = np.asarray(base_estimator.coef_)[0]
         vals = coefs * vec
+        contrib_source = (
+            "linear_surrogate"
+            if bundle.get("selected_model_name") != "logistic_regression"
+            else "linear_weights"
+        )
+    elif vals is not None:
+        contrib_source = "shap"
+    else:
+        contrib_source = "none"
 
     if vals is not None:
         order = np.argsort(-np.abs(vals))[:10]
@@ -229,16 +255,23 @@ def run_model_inference(
             )
     perm_comparison.sort(key=lambda item: -((item.malware_rate or 0.0) - (item.benign_rate or 0.0)))
 
+    model_note = (
+        "Trained on Drebin-215 (2010–2012 collection). Feature contributions show "
+        "model influence only — not proof of malicious behaviour."
+    )
+    if contrib_source == "linear_surrogate":
+        model_note += (
+            " Contributions shown are from a Logistic Regression linear surrogate "
+            f"(not exact SHAP values of the selected {bundle.get('selected_model_name', 'model')})."
+        )
+
     return (
         ModelOutput(
             available=True,
             model_version=str(bundle.get("model_version", "drebin-v1")),
             probability=round(prob, 4),
             calibrated=bool(bundle.get("calibrated", True)),
-            note=(
-                "Trained on Drebin-215 (2010–2012 collection). Feature contributions show "
-                "model influence only — not proof of malicious behaviour."
-            ),
+            note=model_note,
             top_contributions=contributions,
             novelty_warning=novelty_warning,
             novelty_score=novelty_score,

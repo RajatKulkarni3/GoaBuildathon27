@@ -1,9 +1,9 @@
 version: 1
 dataset: Drebin-215 (Yerima et al., Figshare 5854653, 2010-2012)
 total_source_columns: 215
-kept_count: 202
-dropped_count: 13
-dropped_percent: 6.05
+kept_count: 203
+dropped_count: 12
+dropped_percent: 5.58
 columns:
 - name: transact
   type: api
@@ -583,7 +583,7 @@ columns:
   label: onBind
 - name: Process.start
   type: api
-  pattern: ->start
+  pattern: Ljava/lang/Process;->start
   label: Process.start
 - name: android.intent.action.SCREEN_ON
   type: intent
@@ -813,13 +813,14 @@ columns:
   type: permission
   pattern: android.permission.WRITE_SECURE_SETTINGS
   label: Write Secure Settings
+- name: Landroid.content.Context.registerReceiver
+  type: api
+  pattern: Landroid/content/Context;->registerReceiver
+  label: Landroid.content.Context.registerReceiver
 dropped:
 - name: ClassLoader
   category: API call signature
   reason: Too generic substring; covered specifically by DexClassLoader/PathClassLoader/URLClassLoader.
-- name: Landroid.content.Context.registerReceiver
-  category: API call signature
-  reason: No verified Androguard Dalvik mapping.
 - name: KeySpec
   category: API call signature
   reason: Too generic substring; covered more specifically by SecretKeySpec.

@@ -6,7 +6,7 @@ RUN npm ci
 COPY frontend/ ./
 RUN npm run build
 
-# Stage 2: Slim Python 3.12 runtime (Stage A: core backend only; non-root user)
+# Stage 2: Slim Python 3.12 runtime (full static analysis + ML deps; non-root user)
 FROM python:3.12-slim AS runtime
 
 COPY --from=ghcr.io/astral-sh/uv:0.13.14 /uv /uvx /usr/local/bin/
@@ -20,12 +20,13 @@ WORKDIR /app
 
 COPY pyproject.toml uv.lock .python-version README.md LICENSE ./
 COPY backend/ ./backend/
+COPY rules/ ./rules/
 COPY --from=frontend-build /src/frontend/dist ./frontend/dist
 
-RUN uv sync --frozen --no-dev \
+RUN uv sync --frozen --no-dev --extra analysis --extra ml \
     && groupadd --system --gid 10001 appuser \
     && useradd --system --uid 10001 --gid appuser --home-dir /app --shell /usr/sbin/nologin appuser \
-    && mkdir -p /app/data \
+    && mkdir -p /app/data /app/uploads /app/models \
     && chown -R appuser:appuser /app
 
 USER appuser

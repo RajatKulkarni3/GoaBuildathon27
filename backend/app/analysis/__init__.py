@@ -1,1 +1,1 @@
-"""Static analysis pipeline — not implemented (Stage A setup only)."""
+"""Static analysis pipeline for Vigil (APK Risk Analyser)."""

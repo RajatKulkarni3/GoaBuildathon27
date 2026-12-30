@@ -307,8 +307,27 @@ def list_scans(
     offset: int = Query(default=0, ge=0),
     session: Session = Depends(get_session),
 ) -> ScanListResponse:
-    """List past scans with optional search and risk band filter."""
-    stmt = select(ScanRecord).order_by(ScanRecord.created_at.desc())  # type: ignore[attr-defined]
+    """List past scans with optional search and risk band filter without loading report JSON blobs."""
+    stmt = (
+        select(
+            ScanRecord.id,
+            ScanRecord.created_at,
+            ScanRecord.status,
+            ScanRecord.stage_label,
+            ScanRecord.error_message,
+            ScanRecord.filename,
+            ScanRecord.app_name,
+            ScanRecord.package_name,
+            ScanRecord.claimed_type,
+            ScanRecord.is_sample,
+            ScanRecord.score,
+            ScanRecord.band,
+            ScanRecord.partial_analysis,
+            ScanRecord.duration_ms,
+        ).order_by(ScanRecord.created_at.desc())  # type: ignore[attr-defined]
+    )
+    if band and band.strip():
+        stmt = stmt.where(ScanRecord.band == band.strip())
     rows = list(session.exec(stmt).all())
 
     if q and q.strip():
@@ -320,12 +339,31 @@ def list_scans(
             or needle in (r.app_name or "").lower()
             or needle in (r.package_name or "").lower()
         ]
-    if band and band.strip():
-        rows = [r for r in rows if r.band == band.strip()]
 
     total = len(rows)
     page = rows[offset : offset + limit]
-    return ScanListResponse(items=[_record_to_summary(r) for r in page], total=total)
+    return ScanListResponse(
+        items=[
+            ScanSummary(
+                id=r.id,
+                created_at=r.created_at.isoformat(),
+                status=r.status,
+                stage_label=r.stage_label,
+                error_message=r.error_message,
+                filename=r.filename,
+                app_name=r.app_name,
+                package_name=r.package_name,
+                claimed_type=r.claimed_type,
+                is_sample=r.is_sample,
+                score=r.score,
+                band=r.band,
+                partial_analysis=r.partial_analysis,
+                duration_ms=r.duration_ms,
+            )
+            for r in page
+        ],
+        total=total,
+    )
 
 
 @router.get(

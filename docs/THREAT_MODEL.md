@@ -3,7 +3,7 @@
 ## 1. Upload & Parser Attacks
 | Threat | Mitigation |
 | --- | --- |
-| ZIP bombs / decompression DoS | Enforced streaming upload cap (`MAX_UPLOAD_MB=100`), total uncompressed cap (`500 MB`), max entry count (`15,000`), and compression ratio check before extraction. |
+| ZIP bombs / decompression DoS | Enforced streaming upload cap (`MAX_UPLOAD_MB=100`), total uncompressed cap (`500 MB`), max entry count (`15,000`), and compression ratio check. `validator.py` now performs bounded streaming decompression verification via `zf.open(info, "r")` (no extraction to disk), checking actual decompressed byte counts, compression ratios, size-metadata agreement, and CRC-32 integrity at EOF before Androguard runs. `extractor.py` also uses bounded `zf.open(...).read(65536)`. |
 | Path traversal inside ZIP | `validator.py` rejects `..`, absolute paths, drive letters, backslashes, and null bytes; never extracts archive entries to user-controlled paths. |
 | Malformed / hostile APKs crashing server | Androguard runs in an isolated child subprocess with hard timeout (`ANALYSER_TIMEOUT_SECONDS=60`) and graceful partial-result fallback. |
 | Leftover APK bytes on disk | Random temp filenames (`tmp-<hex>.upload`), always deleted in `finally` on success or failure. |
@@ -16,7 +16,7 @@
 ## 3. Network Exposure & Wi-Fi Mode
 - **Default (USB mode):** server binds to `127.0.0.1:8000` only; phone uses `adb reverse tcp:8000 tcp:8000`. Container runs non-root.
 - **Opt-in Wi-Fi mode (`WIFI_MODE=true`):** every `/api/*` endpoint except pairing requires a revocable bearer token exchanged from a short-lived (`180s`), single-use pairing code created only on localhost.
-- **Known residual risk:** without HTTPS/TLS, HTTP traffic and bearer tokens on local Wi-Fi could be sniffed by others on the same network. UI and API responses explicitly warn **trusted networks only**.
+- **Known residual risk:** without HTTPS/TLS, HTTP traffic and bearer tokens on local Wi-Fi could be sniffed by others on the same network. UI and API responses explicitly warn **trusted networks only**. Release Android `src/main/res/xml/network_security_config.xml` restricts cleartext HTTP to `localhost`/`127.0.0.1` only; `src/debug/res/xml/network_security_config.xml` permits cleartext on debug builds for local RFC1918 LAN pairing, and `ShareToScanPlugin.java` additionally refuses plain HTTP to any non-localhost, non-RFC1918 host.
 
 ## 4. Dynamic Sandbox Lab (P3 — Disabled by Default)
 - **Sandbox escape risk:** hostile APKs could attempt kernel/emulator exploits. Mitigation: emulator runs outside the app container, restored to clean snapshot per run, zero real accounts/SIM/contacts.
