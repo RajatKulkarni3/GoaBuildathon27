@@ -52,8 +52,8 @@ function ReportCharts({ report }: { report: AnalysisReport }) {
 
       {contributions.length > 0 && (
         <ChartCard
-          title="Which app signals pushed the model's estimate up or down?"
-          takeaway="Model influence only — positive bars raised the estimate; this is not proof of malicious behaviour."
+          title="Which app signals pushed the model's estimate up or down? (Approximate — surrogate model)"
+          takeaway="Approximate influence from a Logistic Regression surrogate model (not exact SHAP values of the selected gradient-boosting model). Positive bars raised the estimate; this is not proof of malicious behaviour."
           height={Math.max(240, contributions.length * 34)}
           option={{
             tooltip: { trigger: "axis", axisPointer: { type: "shadow" } },
@@ -488,6 +488,11 @@ export function ResultPage() {
               </div>
             </div>
 
+            {report.model?.available && report.model?.note && (
+              <p className="m-0 text-xs" style={{ color: "var(--ink-secondary)" }}>
+                <strong>ML note:</strong> {report.model.note}
+              </p>
+            )}
             <div className="text-xs font-mono-num break-all" style={{ color: "var(--ink-muted)" }}>
               Package: {report.package_name || "unknown"} · Version: {report.version_name || "n/a"} ·
               SHA-256: {report.validation?.sha256 || "n/a"}

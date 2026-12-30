@@ -97,23 +97,23 @@ def list_sample_summaries() -> list[dict[str, str]]:
     return [
         {
             "id": "sample-wedding-scam",
-            "label": "Sample",
+            "label": "Sample result, not a live analysis",
             "title": "Wedding invitation (High risk example)",
-            "description": "Synthetic sample showing an app that claims to be a wedding invite but can read OTPs and control your screen.",
+            "description": "Sample result, not a live analysis — hard-coded example of an app claiming to be a wedding invite that can read OTPs and control your screen.",
             "band": "High risk",
         },
         {
             "id": "sample-utility-review",
-            "label": "Sample",
+            "label": "Sample result, not a live analysis",
             "title": "Electricity bill checker (Needs review example)",
-            "description": "Synthetic sample asking for contacts, location, and call history beyond what a bill viewer needs.",
+            "description": "Sample result, not a live analysis — hard-coded example asking for contacts, location, and call history beyond what a bill viewer needs.",
             "band": "Needs review",
         },
         {
             "id": "sample-calculator-low",
-            "label": "Sample",
+            "label": "Sample result, not a live analysis",
             "title": "Simple calculator (No major indicators found)",
-            "description": "Synthetic sample with no risky permissions — still includes the official app store reminder.",
+            "description": "Sample result, not a live analysis — hard-coded example with no risky permissions; still includes the official app store reminder.",
             "band": "No major indicators found",
         },
     ]

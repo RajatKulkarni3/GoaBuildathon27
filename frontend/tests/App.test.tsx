@@ -85,7 +85,7 @@ describe("Vigil frontend", () => {
     });
     expect(screen.getByRole("heading", { name: "Check an app before installing" })).toBeTruthy();
     expect(await screen.findByText("Wedding invitation (High risk example)")).toBeTruthy();
-    expect(screen.getByText("Sample")).toBeTruthy();
+    expect(screen.getByText("Sample result, not a live analysis")).toBeTruthy();
   });
 
   it("keeps Expert view off by default and reveals Analytics/Model when toggled", async () => {

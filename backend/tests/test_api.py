@@ -42,7 +42,7 @@ def test_samples_and_meta_endpoints(monkeypatch, tmp_path: Path) -> None:  # typ
     with TestClient(app) as client:
         samples = client.get("/api/samples").json()
         assert len(samples) == 3
-        assert all(s["label"] == "Sample" for s in samples)
+        assert all(s["label"] == "Sample result, not a live analysis" for s in samples)
 
         detail = client.get("/api/scans/sample-wedding-scam").json()
         assert detail["status"] == "done"

@@ -15,7 +15,7 @@ test("primary flow, sample result, help, connection QR, expert model, and axe a1
   // Open labelled High risk Sample report & confirm mandatory reminder & max 3 reasons
   await page.getByText("Wedding invitation (High risk example)").click();
   await expect(page.getByTestId("verdict-card")).toContainText("Do not install this app");
-  await expect(page.getByText("Sample report — built from synthetic features")).toBeVisible();
+  await expect(page.getByText("Sample result, not a live analysis", { exact: false })).toBeVisible();
   await expect(page.getByText("official app store", { exact: false }).first()).toBeVisible();
 
   // Toggle dark theme, let CSS transition settle, and verify axe check on Result page

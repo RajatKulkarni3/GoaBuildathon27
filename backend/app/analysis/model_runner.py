@@ -323,7 +323,7 @@ def run_model_inference(
     )
     if contrib_source == "linear_surrogate":
         model_note += (
-            " Contributions shown are from a Logistic Regression linear surrogate "
+            " Contributions shown are approximate — from a Logistic Regression linear surrogate "
             f"(not exact SHAP values of the selected {bundle.get('selected_model_name', 'model')})."
         )
 
