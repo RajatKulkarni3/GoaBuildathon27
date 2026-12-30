@@ -10,6 +10,7 @@ import { getPlatform, type PendingSharedApk } from "../platform";
 
 
 const SPLIT_EXTS = [".apks", ".xapk", ".aab"];
+const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
 
 export function CheckPage() {
   const navigate = useNavigate();
@@ -25,6 +26,7 @@ export function CheckPage() {
   const [busy, setBusy] = useState(false);
   const [stageLabel, setStageLabel] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [retryFile, setRetryFile] = useState<File | null>(null);
   const [batchStatus, setBatchStatus] = useState<string | null>(null);
   const [pendingShare, setPendingShare] = useState<PendingSharedApk | null>(null);
 
@@ -103,12 +105,20 @@ export function CheckPage() {
 
   async function handleFile(file: File): Promise<void> {
     setErrorMsg(null);
+    setRetryFile(null);
     const lowerName = file.name.toLowerCase();
     if (SPLIT_EXTS.some((ext) => lowerName.endsWith(ext))) {
       setErrorMsg(
         "splitNotSupported" in t.check
           ? String(t.check.splitNotSupported)
           : "Not supported, not checked: split app bundles (.apks, .xapk, .aab) are not supported yet. Please choose a single standard .apk file.",
+      );
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      return;
+    }
+    if (file.size > MAX_UPLOAD_BYTES) {
+      setErrorMsg(
+        `This file is ${(file.size / (1024 * 1024)).toFixed(1)} MB, which is over the 100 MB limit. Nothing was uploaded or installed.`,
       );
       if (fileInputRef.current) fileInputRef.current.value = "";
       return;
@@ -120,6 +130,7 @@ export function CheckPage() {
       setStageLabel(queued.stage_label);
       await pollUntilDone(queued.id);
     } catch (err) {
+      setRetryFile(file);
       setErrorMsg(err instanceof Error ? err.message : "Could not check this file.");
     } finally {
       setBusy(false);
@@ -374,13 +385,27 @@ export function CheckPage() {
         >
           <p className="m-0 font-semibold">{t.check.errorTitle}</p>
           <p className="m-0 mt-1 text-sm">{errorMsg}</p>
-          <button
-            type="button"
-            onClick={() => setErrorMsg(null)}
-            className="btn-secondary mt-3 px-4 text-sm"
-          >
-            {t.check.tryAnother}
-          </button>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {retryFile && (
+              <button
+                type="button"
+                onClick={() => void handleFile(retryFile)}
+                className="btn-primary px-4 text-sm"
+              >
+                Retry
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setErrorMsg(null);
+                setRetryFile(null);
+              }}
+              className="btn-secondary px-4 text-sm"
+            >
+              {t.check.tryAnother}
+            </button>
+          </div>
         </div>
       )}
 

@@ -26,11 +26,30 @@ function apiUrl(path: string): string {
   return `${getPlatform().getServerBaseUrl()}${path}`;
 }
 
+function friendlyNetworkError(err: unknown): Error {
+  if (err instanceof DOMException && err.name === "AbortError") {
+    return new Error(
+      "The connection timed out. Check that the Vigil server is running on your computer and try again.",
+    );
+  }
+  if (err instanceof TypeError) {
+    return new Error(
+      "Cannot reach the Vigil server. Make sure the server is running on your computer and your phone is on the same Wi-Fi network (or USB tunnel is active), then try again.",
+    );
+  }
+  return err instanceof Error ? err : new Error("Could not connect to the Vigil server.");
+}
+
 async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(apiUrl(path), {
-    ...init,
-    headers: authHeaders(init?.headers as Record<string, string> | undefined),
-  });
+  let response: Response;
+  try {
+    response = await fetch(apiUrl(path), {
+      ...init,
+      headers: authHeaders(init?.headers as Record<string, string> | undefined),
+    });
+  } catch (err) {
+    throw friendlyNetworkError(err);
+  }
   if (!response.ok) {
     let detail = `Server returned ${response.status}`;
     try {
@@ -38,6 +57,13 @@ async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
       if (body?.detail) detail = body.detail;
     } catch {
       // ignore non-json error body
+    }
+    if (response.status === 401) {
+      detail = "Pairing token expired or missing. Open Connection and pair this device again.";
+    } else if (response.status === 413) {
+      detail = "This file is too large to check (maximum 100 MB). Nothing was installed.";
+    } else if (response.status === 504) {
+      detail = "Checking took too long and timed out. Please try again.";
     }
     throw new Error(detail);
   }
@@ -73,11 +99,16 @@ export async function uploadScan(
   form.append("file", file);
   form.append("claimed_type", claimedType || "not_sure");
   if (pastedMessage?.trim()) form.append("pasted_message", pastedMessage.trim());
-  const response = await fetch(apiUrl("/api/scans"), {
-    method: "POST",
-    body: form,
-    headers: authHeaders(),
-  });
+  let response: Response;
+  try {
+    response = await fetch(apiUrl("/api/scans"), {
+      method: "POST",
+      body: form,
+      headers: authHeaders(),
+    });
+  } catch (err) {
+    throw friendlyNetworkError(err);
+  }
   if (!response.ok) {
     let detail = `Upload failed (${response.status})`;
     try {
@@ -85,6 +116,11 @@ export async function uploadScan(
       if (body?.detail) detail = body.detail;
     } catch {
       // ignore
+    }
+    if (response.status === 401) {
+      detail = "Pairing token expired or missing. Open Connection and pair this device again.";
+    } else if (response.status === 413) {
+      detail = "This file is too large to check (maximum 100 MB). Nothing was installed.";
     }
     throw new Error(detail);
   }
