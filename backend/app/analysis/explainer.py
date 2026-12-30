@@ -17,8 +17,10 @@ from typing import Any
 from app.analysis.schemas import ClaimCheckResult, ExplanationOutput, Finding, ScoreBreakdown
 from app.core.config import Settings
 
-# Strict safety-claim blocklist rejecting phrases that imply an app is safe/harmless/verified.
+# Strict safety-claim blocklist rejecting English, Hindi, and Marathi phrases
+# that imply an app is safe, harmless, or verified genuine.
 _UNSAFE_SAFETY_CLAIM_RE = re.compile(
+    r"(?:"
     r"\b("
     r"safe\s+to\s+install|"
     r"looks\s+safe|"
@@ -38,7 +40,17 @@ _UNSAFE_SAFETY_CLAIM_RE = re.compile(
     r"completely\s+fine|"
     r"is\s+trusted|"
     r"trusted\s+app"
-    r")\b",
+    r")\b|"
+    r"सुरक्षित\s+है|"
+    r"पूरी\s+तरह\s+सुरक्षित|"
+    r"इंस्टॉल\s+करना\s+सुरक्षित|"
+    r"हानिरहित|"
+    r"खतरा\s+नहीं|"
+    r"सुरक्षित\s+आहे|"
+    r"पूर्णपणे\s+सुरक्षित|"
+    r"धोका\s+नाही|"
+    r"निरुपद्रवी"
+    r")",
     re.IGNORECASE,
 )
 
@@ -73,10 +85,19 @@ def _build_template_explanation(
 
     if score.band == "High risk":
         headline = "Do not install this app"
-        summary = (
-            "We found strong warning signs in this file. Installing it could put your money, "
-            "messages, or accounts at risk. Nothing was installed or run on your phone."
-        )
+        if score.forced_by_combination is not None:
+            summary = (
+                "If this arrived in a message, do not install it. "
+                "The combination of powers in this file could let it read private codes, watch your screen, "
+                "or act on your phone without asking. A small number of genuine remote-control or utility tools "
+                "also ask for the same access — only ever install such tools yourself from the official app store."
+            )
+        else:
+            summary = (
+                "If this arrived in a message, do not install it. "
+                "We found strong warning signs in this file. Installing it could put your money, "
+                "messages, or accounts at risk. Nothing was installed or run on your phone."
+            )
         if not top_reasons:
             top_reasons.append("Several high-risk capabilities were combined in this file.")
         next_steps = [

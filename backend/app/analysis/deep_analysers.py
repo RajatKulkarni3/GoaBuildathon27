@@ -190,10 +190,13 @@ def analyse_hidden_payloads(
                 )
             )
         # High entropy blobs in assets/raw (possible encrypted payload)
+        # Exclude standard compressed media/font formats and gzip streams (magic 1f8b, matching .gz),
+        # while disguised DEX/APK checks ALWAYS run first above regardless of extension.
         elif (
             (lower.startswith("assets/") or lower.startswith("res/raw/"))
             and size >= 32768
             and entropy >= 7.75
+            and not magic_hex.startswith("1f8b")
             and not lower.endswith(
                 (
                     ".png",

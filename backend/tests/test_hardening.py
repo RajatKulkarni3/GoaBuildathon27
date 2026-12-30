@@ -559,14 +559,26 @@ def test_widened_safety_claim_filter() -> None:
         "This file is not malicious.",
         "Zero risk detected.",
         "It is trusted.",
+        # Hindi & Marathi forbidden phrases
+        "यह ऐप पूरी तरह सुरक्षित है",
+        "यह ऐप इंस्टॉल करना सुरक्षित है",
+        "यह हानिरहित ऐप है",
+        "हे ॲप पूर्णपणे सुरक्षित आहे",
+        "यात कोणताही धोका नाही",
+        "हे निरुपद्रवी ॲप आहे",
     ):
         assert contains_forbidden_safety_claim(bad) is True, bad
 
-    # Approved disclaimers pass cleanly
+    # Approved disclaimers pass cleanly (EN, HI, MR)
     assert (
         contains_forbidden_safety_claim(
             "Change passwords from a different trusted device. We cannot guarantee an app is free from harm."
         )
+        is False
+    )
+    assert contains_forbidden_safety_claim("कोई बड़े चेतावनी संकेत नहीं मिले — फिर भी सावधान रहें") is False
+    assert (
+        contains_forbidden_safety_claim("कोणतेही मोठे धोक्याचे संकेत आढळले नाहीत — तरीही काळजी घ्या")
         is False
     )
 
@@ -800,6 +812,34 @@ def test_deep_hidden_payload_entropy_packer_dynamic_reflection() -> None:
     )
     assert fake_font_flag is True
     assert fake_font_ev[0].kind == "embedded_dex"
+
+    # Standard gzip magic (1f8b) matches .gz exclusion (fixes Flutter NOTICES.Z false alarm)
+    gz_ev, gz_flag = analyse_hidden_payloads(
+        ExtractionResult(),
+        [
+            {
+                "name": "assets/flutter_assets/NOTICES.Z",
+                "size": 128000,
+                "magic_hex": "1f8b0800",
+                "entropy": 7.995,
+            }
+        ],
+    )
+    assert gz_flag is False
+    assert gz_ev == []
+
+    # Disguised DEX/APK inside excluded extensions (.gz, .woff, .png, .Z) MUST STILL BE CAUGHT
+    for ext_name in ("assets/a.gz", "assets/b.woff", "assets/c.png", "assets/d.Z"):
+        d_ev, d_flag = analyse_hidden_payloads(
+            ExtractionResult(),
+            [{"name": ext_name, "size": 40000, "magic_hex": "6465780a30333500", "entropy": 7.99}],
+        )
+        assert d_flag is True and d_ev[0].kind == "embedded_dex", ext_name
+        z_ev, z_flag = analyse_hidden_payloads(
+            ExtractionResult(),
+            [{"name": ext_name, "size": 40000, "magic_hex": "504b0304", "entropy": 7.99}],
+        )
+        assert z_ev[0].kind == "embedded_apk", ext_name
 
 
 def test_batch_upload_and_cli_formats(monkeypatch, tmp_path: Path, capsys) -> None:  # type: ignore[no-untyped-def]

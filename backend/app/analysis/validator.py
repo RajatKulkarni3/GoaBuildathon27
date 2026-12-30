@@ -66,6 +66,12 @@ def validate_apk_file(path: Path, filename: str, settings: Settings) -> Validati
         )
 
     safe_ext = os.path.splitext(filename.lower())[1]
+    if safe_ext in {".apks", ".xapk", ".aab"}:
+        raise ValidationError(
+            "Not supported, not checked: split app bundles (.apks, .xapk, .aab) are not supported yet. "
+            "Please upload a single standard .apk file.",
+            "unsupported_bundle",
+        )
     if safe_ext and safe_ext != ".apk":
         raise ValidationError(
             "This does not look like an Android app (.apk) file. Please choose a .apk file.",
@@ -174,6 +180,23 @@ def validate_apk_file(path: Path, filename: str, settings: Settings) -> Validati
                     dex_count += 1
                 elif lower_name.startswith("lib/") and lower_name.endswith(".so"):
                     native_lib_count += 1
+
+            # Detect renamed split-APK bundles (.apks / .xapk / .aab renamed to .apk) before returning any verdict
+            lower_entries = {info.filename.lower() for info in infos}
+            has_split_bundle_marker = (
+                "base/manifest/androidmanifest.xml" in lower_entries
+                or "bundleconfig.pb" in lower_entries
+                or (
+                    "base.apk" in lower_entries
+                    and any(n.endswith(".apk") and n != "base.apk" for n in lower_entries)
+                )
+            )
+            if has_split_bundle_marker:
+                raise ValidationError(
+                    "Not supported, not checked: this file is a split app bundle (.apks/.xapk/.aab), "
+                    "not a single standalone .apk.",
+                    "unsupported_bundle",
+                )
 
             # Verify archive central directory/CRC integrity lightly and guard against false declared sizes
             if not has_manifest:
