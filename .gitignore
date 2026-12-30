@@ -15,9 +15,11 @@ key.properties
 local.properties
 frontend/android/local.properties
 
-# Datasets, models, and temporary uploads
+# Datasets and temporary uploads (trained model bundle + metrics are committed for clean-clone reproducibility)
 data/
-models/
+models/*
+!models/model_bundle.joblib
+!models/metrics.json
 uploads/
 *.sqlite
 *.sqlite3
