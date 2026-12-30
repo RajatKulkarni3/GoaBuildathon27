@@ -87,16 +87,16 @@ def _build_template_explanation(
         headline = "Do not install this app"
         if score.forced_by_combination is not None:
             summary = (
-                "If this arrived in a message, do not install it. "
-                "The combination of powers in this file could let it read private codes, watch your screen, "
-                "or act on your phone without asking. A small number of genuine remote-control or utility tools "
-                "also ask for the same access — only ever install such tools yourself from the official app store."
+                "This app has abilities that scams often misuse — for example, reading private codes, "
+                "watching your screen, or acting on your phone without asking. This alone does not "
+                "prove it is malware; a small number of genuine remote-control or utility tools also "
+                "need similar access. Do not install it if it arrived through a message or an unknown link."
             )
         else:
             summary = (
-                "If this arrived in a message, do not install it. "
-                "We found strong warning signs in this file. Installing it could put your money, "
-                "messages, or accounts at risk. Nothing was installed or run on your phone."
+                "This app has abilities that scams often misuse. This alone does not prove it is "
+                "malware, so pause and verify who made it. Do not install it if it arrived through "
+                "a message or an unknown link."
             )
         if not top_reasons:
             top_reasons.append("Several high-risk capabilities were combined in this file.")

@@ -135,3 +135,13 @@
 ### Exact Triggers for Every Non-Lowest-Band Result (2 / 12)
 - **`org.fossify.messages`** (`High risk`, `total=70.0`, `rule=100.0`, `model=0.158`, `forced=COMBO_SMS_NETWORK`): triggered `['COMBO_SMS_NETWORK', 'PERM_READ_SMS', 'PERM_RECEIVE_SMS', 'PERM_SEND_SMS', 'API_SHELL_EXEC', 'PERM_READ_CONTACTS', 'PERM_RECEIVE_BOOT']` (legitimate SMS messenger; note it declares SMS permissions + network-capable code path)
 - **`org.fossify.phone`** (`Needs review`, `total=36.0`, `rule=60.0`, `model=0.0003`, `forced=None`): triggered `['PERM_OVERLAY', 'API_SHELL_EXEC', 'PERM_CALL_LOG', 'PERM_RECORD_AUDIO', 'PERM_READ_CONTACTS']` (legitimate dialer/phone app)
+
+---
+
+## C. Separate Retry of the 4 Failed Downloads (No Substitutions)
+| Package | Prior Failure | Retry Outcome | Root Cause / Details |
+| --- | --- | --- | --- |
+| `org.fossify.calendar` | `TimeoutError` (`f-droid.org`) | **`No major indicators found` (`15.0`)** | Completed via `mirror.cyberbits.eu/fdroid/repo/org.fossify.calendar_25.apk` (`7.85 MB`, `6.93s`, `rule=25.0`, `model_available=True`, `model=0.001`, `feats=20`, rules: `API_SHELL_EXEC`, `PERM_READ_CONTACTS`, `PERM_RECEIVE_BOOT`). Deleted after scan. |
+| `org.fossify.draw` | `HTTP 404` | **Failed (`API HTTP 404`)** | `https://f-droid.org/api/v1/packages/org.fossify.draw` returned `404 Not Found` (package ID not present in F-Droid main repo index). |
+| `com.wireguard.android` | `HTTP 404` | **Failed (`API HTTP 404`)** | `https://f-droid.org/api/v1/packages/com.wireguard.android` returned `404 Not Found` (not published in F-Droid main repo). |
+| `org.secuso.privacyfriendlyqrcodegenerator` | `HTTP 404` | **Failed (`API HTTP 404`)** | `https://f-droid.org/api/v1/packages/org.secuso.privacyfriendlyqrcodegenerator` returned `404 Not Found` (package ID not present in F-Droid main repo index). |

@@ -234,6 +234,10 @@ export function ResultPage() {
     "headlines" in t.result
       ? (t.result.headlines as Record<string, string>)[report.score.band] ?? report.explanation.headline
       : report.explanation.headline;
+  const localizedSummary =
+    "summaries" in t.result
+      ? (t.result.summaries as Record<string, string>)[report.score.band] ?? report.explanation.summary
+      : report.explanation.summary;
   const localizedReminder =
     "officialReminder" in t.result
       ? String(t.result.officialReminder)
@@ -312,7 +316,7 @@ export function ResultPage() {
         <h1 className="m-0 text-2xl sm:text-3xl font-bold leading-tight">
           {localizedHeadline}
         </h1>
-        <p className="m-0 text-base">{report.explanation.summary}</p>
+        <p className="m-0 text-base">{localizedSummary}</p>
         <p className="m-0 mt-1 text-xs opacity-90">
           File: {report.filename} · Checked: {new Date(report.created_at).toLocaleString()}
         </p>
@@ -330,11 +334,14 @@ export function ResultPage() {
         </p>
       )}
 
-      {/* Up to 3 everyday reasons */}
+      {/* Up to 3 everyday reasons (technical rule names stay under Show details) */}
       <section className="card p-5">
-        <h2 className="m-0 text-lg font-semibold mb-3">{t.result.reasonsHeading}</h2>
+        <h2 className="m-0 text-lg font-semibold mb-1">{t.result.reasonsHeading}</h2>
+        <p className="m-0 text-xs mb-3" style={{ color: "var(--ink-muted)" }}>
+          Plain-word summary — technical rule names are hidden under &ldquo;{t.result.showDetails}&rdquo;.
+        </p>
         <ol className="m-0 pl-5 flex flex-col gap-2 text-base">
-          {(report.explanation.top_reasons ?? []).map((reason, idx) => (
+          {(report.explanation.top_reasons ?? []).slice(0, 3).map((reason, idx) => (
             <li key={idx}>{reason}</li>
           ))}
         </ol>

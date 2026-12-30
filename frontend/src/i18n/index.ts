@@ -17,6 +17,7 @@ export type Messages = Widen<typeof en> & {
     officialReminder?: string;
     bands?: Record<string, string>;
     headlines?: Record<string, string>;
+    summaries?: Record<string, string>;
   };
 };
 
@@ -32,6 +33,7 @@ type PartialOverride = {
     officialReminder?: string;
     bands?: Record<string, string>;
     headlines?: Record<string, string>;
+    summaries?: Record<string, string>;
   };
   help: Partial<Widen<typeof en.help>>;
 };

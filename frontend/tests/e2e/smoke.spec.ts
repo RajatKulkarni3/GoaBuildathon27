@@ -12,11 +12,13 @@ test("primary flow, sample result, help, connection QR, expert model, and axe a1
   const severeLight = axeLight.violations.filter((v) => v.impact === "critical" || v.impact === "serious");
   expect(severeLight, JSON.stringify(severeLight, null, 2)).toEqual([]);
 
-  // Open labelled High risk Sample report & confirm mandatory reminder & max 3 reasons
+  // Open labelled High risk Sample report & confirm mandatory reminder, non-alarmist summary, max 3 plain reasons, and hidden rule IDs
   await page.getByText("Wedding invitation (High risk example)").click();
   await expect(page.getByTestId("verdict-card")).toContainText("Do not install this app");
+  await expect(page.getByTestId("verdict-card")).toContainText("does not prove it is malware");
   await expect(page.getByText("Sample result, not a live analysis", { exact: false })).toBeVisible();
   await expect(page.getByText("official app store", { exact: false }).first()).toBeVisible();
+  await expect(page.getByText("COMBO_ACCESSIBILITY_OVERLAY")).toHaveCount(0);
 
   // Toggle dark theme, let CSS transition settle, and verify axe check on Result page
   await page.getByRole("button", { name: /Dark theme/i }).click();

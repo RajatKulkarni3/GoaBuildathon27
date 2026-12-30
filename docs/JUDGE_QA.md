@@ -23,7 +23,13 @@
   - **Old 202-feature 30-app baseline:** **26 / 30** `No major indicators found`, **4 / 30** `High risk` (`org.kde.kdeconnect_tp`, `org.koreader.launcher.fdroid`, `org.localsend.localsend_app`, `dev.imranr.obtainium.fdroid`).
   - **New 203-feature 30-app rerun (after general `1f8b` gzip fix):** **27 / 29** `No major indicators found`, **2 / 29** `High risk` (`org.kde.kdeconnect_tp`, `org.koreader.launcher.fdroid`), `1` download timeout (`org.fossify.calendar`, not substituted). Both Flutter apps (`org.localsend.localsend_app` `16.4`, `dev.imranr.obtainium.fdroid` `16.2`) cleared. Median time `8.70s` (max `32.83s`).
   - **Fixed 15-app F-Droid holdout (203-feature model):** **10 / 12** `No major indicators found`, **1 / 12** `Needs review` (`org.fossify.phone`, `36.0`), **1 / 12** `High risk` (`org.fossify.messages`, `70.0`, `COMBO_SMS_NETWORK` — a legitimate SMS app), `3` HTTP 404s (`org.fossify.draw`, `com.wireguard.android`, `org.secuso.privacyfriendlyqrcodegenerator`, not substituted). Median time `6.10s` (max `12.04s`).
-  - See [BENIGN_EVAL.md](BENIGN_EVAL.md) for every row, failure, and exact trigger.
+  - **Combined primary 203-feature runs: `3 High risk` and `1 Needs review` out of `41` completed benign scans (`29 + 12`), and why each was flagged:**
+    1. `org.kde.kdeconnect_tp` (`High risk`, `70.0`, `rule=100.0`, `model=0.0255`): genuine remote-control tool combining Accessibility + Overlay + Notification Listener + SMS + Install Packages (`COMBO_ACCESSIBILITY_OVERLAY`, etc.).
+    2. `org.koreader.launcher.fdroid` (`High risk`, `70.0`, `rule=83.0`, `model=0.0009`): bundles a genuine 19.8 MB 7-Zip archive `assets/module/koreader.7z` (`COMBO_HIDDEN_PAYLOAD_NET` / `DEEP_HIDDEN_PAYLOAD`, `hidden_guard=True`).
+    3. `org.fossify.messages` (`High risk`, `70.0`, `rule=100.0`, `model=0.158`): genuine SMS messenger declaring SMS read/receive/send permissions triggering `COMBO_SMS_NETWORK`.
+    4. `org.fossify.phone` (`Needs review`, `36.0`, `rule=60.0`, `model=0.0003`): genuine dialer app combining Overlay, call log, microphone, contacts, and shell API references (no critical combo).
+  - **Separate retry of the 4 failed downloads (no substitutions):** `org.fossify.calendar` succeeded via `mirror.cyberbits.eu` (`No major indicators found`, `15.0`, `6.93s`, `model=0.001`). The other 3 (`org.fossify.draw`, `com.wireguard.android`, `org.secuso.privacyfriendlyqrcodegenerator`) returned `HTTP 404 Not Found` from `https://f-droid.org/api/v1/packages/<pkg>` (not published under those IDs in F-Droid's main repo).
+  - See [BENIGN_EVAL.md](BENIGN_EVAL.md) for every row, failure, retry, and exact trigger.
 
 ## 3. Why don't you just add an allowlist for KDE Connect or Markor?
 - **Allowlisting by app name or package name is unsafe** — scammers clone package names and names constantly.
