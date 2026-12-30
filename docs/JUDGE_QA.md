@@ -19,9 +19,11 @@
   - With `claimed_type='wedding_invite'`: `High risk (85.9)` = `60.0` rule (`100.0×0.6`) + `10.92` ML (`prob=0.2732 × 100 × 0.4`) + `15.0` claim bonus (also forced by `COMBO_ACCESSIBILITY_OVERLAY`).
   - Without claim: `High risk (70.9)` = `60.0` rule + `10.92` ML + `0.0` claim bonus.
   - *Honest caveat:* Rules drove the verdict on all inert manifest-only fixtures. Because these fixtures contain no real app code, **do not claim** from them that the ML model works or fails on real modern malware — modern-malware detection remains unmeasured.
-- **Benign F-Droid baseline (unchanged 202-feature baseline, F-Droid only — not banking apps):**
-  - **4 / 30** official F-Droid apps triggered `High risk` (`org.kde.kdeconnect_tp`, `org.koreader.launcher.fdroid`, `org.localsend.localsend_app`, `dev.imranr.obtainium.fdroid`). **26 / 30** returned `No major indicators found`.
-  - See [BENIGN_EVAL.md](BENIGN_EVAL.md) for every row. Re-evaluation on the 203-feature model + 15-app holdout is pending.
+- **Benign F-Droid evaluation (F-Droid open-source apps only — not banking apps; unchanged rules/thresholds):**
+  - **Old 202-feature 30-app baseline:** **26 / 30** `No major indicators found`, **4 / 30** `High risk` (`org.kde.kdeconnect_tp`, `org.koreader.launcher.fdroid`, `org.localsend.localsend_app`, `dev.imranr.obtainium.fdroid`).
+  - **New 203-feature 30-app rerun (after general `1f8b` gzip fix):** **27 / 29** `No major indicators found`, **2 / 29** `High risk` (`org.kde.kdeconnect_tp`, `org.koreader.launcher.fdroid`), `1` download timeout (`org.fossify.calendar`, not substituted). Both Flutter apps (`org.localsend.localsend_app` `16.4`, `dev.imranr.obtainium.fdroid` `16.2`) cleared. Median time `8.70s` (max `32.83s`).
+  - **Fixed 15-app F-Droid holdout (203-feature model):** **10 / 12** `No major indicators found`, **1 / 12** `Needs review` (`org.fossify.phone`, `36.0`), **1 / 12** `High risk` (`org.fossify.messages`, `70.0`, `COMBO_SMS_NETWORK` — a legitimate SMS app), `3` HTTP 404s (`org.fossify.draw`, `com.wireguard.android`, `org.secuso.privacyfriendlyqrcodegenerator`, not substituted). Median time `6.10s` (max `12.04s`).
+  - See [BENIGN_EVAL.md](BENIGN_EVAL.md) for every row, failure, and exact trigger.
 
 ## 3. Why don't you just add an allowlist for KDE Connect or Markor?
 - **Allowlisting by app name or package name is unsafe** — scammers clone package names and names constantly.
