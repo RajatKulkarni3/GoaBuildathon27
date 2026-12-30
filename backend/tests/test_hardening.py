@@ -488,6 +488,37 @@ def test_model_runner_fails_closed_on_corrupt_and_wrong_version(tmp_path: Path) 
     assert out.available is False
     assert "version/schema" in out.note.lower()
 
+    # Wrong feature order/count against ml/feature_map.yaml fails loudly
+    fmap = yaml.safe_load(FEATURE_MAP_PATH.read_text(encoding="utf-8"))
+    cols = fmap["columns"]
+    names_swapped = [c["name"] for c in cols]
+    names_swapped[0], names_swapped[1] = names_swapped[1], names_swapped[0]
+    rules_map = {c["name"]: c for c in cols}
+    joblib.dump(
+        {
+            "model_version": "drebin215-v1",
+            "feature_names": names_swapped,
+            "feature_rules": rules_map,
+        },
+        mdir / "model_bundle.joblib",
+    )
+    out_order, _ = run_model_inference(ExtractionResult(), mdir)
+    assert out_order.available is False
+    assert "mismatch" in out_order.note.lower()
+
+    names_short = [c["name"] for c in cols[:-1]]
+    joblib.dump(
+        {
+            "model_version": "drebin215-v1",
+            "feature_names": names_short,
+            "feature_rules": rules_map,
+        },
+        mdir / "model_bundle.joblib",
+    )
+    out_count, _ = run_model_inference(ExtractionResult(), mdir)
+    assert out_count.available is False
+    assert "mismatch" in out_count.note.lower()
+
 
 def test_all_202_mapped_features_can_fire() -> None:
     fmap = yaml.safe_load(FEATURE_MAP_PATH.read_text(encoding="utf-8"))

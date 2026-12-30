@@ -65,6 +65,10 @@ columns:
   type: api
   pattern: ->getBinder
   label: getBinder
+- name: Landroid.content.Context.registerReceiver
+  type: api
+  pattern: Landroid/content/Context;->registerReceiver
+  label: Landroid.content.Context.registerReceiver
 - name: Ljava.lang.Class.getField
   type: api
   pattern: Ljava/lang/Class;->getField
@@ -813,10 +817,6 @@ columns:
   type: permission
   pattern: android.permission.WRITE_SECURE_SETTINGS
   label: Write Secure Settings
-- name: Landroid.content.Context.registerReceiver
-  type: api
-  pattern: Landroid/content/Context;->registerReceiver
-  label: Landroid.content.Context.registerReceiver
 dropped:
 - name: ClassLoader
   category: API call signature

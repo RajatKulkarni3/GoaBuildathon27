@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import json
+import logging
 import math
 from pathlib import Path
 from typing import Any
+
+import yaml
 
 from app.analysis.schemas import (
     ExtractionResult,
@@ -15,7 +18,9 @@ from app.analysis.schemas import (
     PermissionComparisonItem,
 )
 
+logger = logging.getLogger(__name__)
 EXPECTED_MODEL_VERSION = "drebin215-v1"
+DEFAULT_FEATURE_MAP_PATH = Path(__file__).resolve().parents[3] / "ml" / "feature_map.yaml"
 
 _cached_bundle: dict[str, Any] | None = None
 _cached_bundle_mtime: float | None = None
@@ -145,6 +150,23 @@ def run_model_inference(
 
     feature_names: list[str] = [str(n) for n in feature_names_raw]
     feature_rules: dict[str, dict[str, Any]] = dict(feature_rules_raw)
+
+    # Fail loudly on feature-count or feature-order mismatch against ml/feature_map.yaml
+    if DEFAULT_FEATURE_MAP_PATH.is_file():
+        fmap = yaml.safe_load(DEFAULT_FEATURE_MAP_PATH.read_text(encoding="utf-8")) or {}
+        expected_names = [str(c["name"]) for c in (fmap.get("columns") or [])]
+        if feature_names != expected_names:
+            msg = (
+                f"ML model feature mismatch: model has {len(feature_names)} feature(s) "
+                f"but ml/feature_map.yaml expects {len(expected_names)} in exact order. "
+                "Retrain with `uv run python ml/prepare.py && uv run python ml/train.py`."
+            )
+            logger.error(msg)
+            return (
+                ModelOutput(available=False, note=msg),
+                [],
+            )
+
     vec = vectorize_extraction(extraction, feature_names, feature_rules)
     x = vec.reshape(1, -1)
 
