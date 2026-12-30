@@ -2,17 +2,19 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
-import { fetchClaims, fetchSamples, fetchScanDetail, uploadBatchScans, uploadScan } from "../api/client";
+import { fetchClaims, fetchHealth, fetchSamples, fetchScanDetail, uploadBatchScans, uploadScan } from "../api/client";
 import { getMessages } from "../i18n";
 import { useAppState } from "../components/AppContext";
 import { BandIcon, getBandStyle, UploadIcon } from "../components/Icons";
 import { getPlatform, type PendingSharedApk } from "../platform";
 
-const t = getMessages("en");
+
+const SPLIT_EXTS = [".apks", ".xapk", ".aab"];
 
 export function CheckPage() {
   const navigate = useNavigate();
-  const { expertMode } = useAppState();
+  const { expertMode, locale } = useAppState();
+  const t = getMessages(locale);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const batchInputRef = useRef<HTMLInputElement>(null);
 
@@ -28,6 +30,8 @@ export function CheckPage() {
 
   const samplesQuery = useQuery({ queryKey: ["samples"], queryFn: fetchSamples });
   const claimsQuery = useQuery({ queryKey: ["claims"], queryFn: fetchClaims });
+  const healthQuery = useQuery({ queryKey: ["health", getPlatform().getServerBaseUrl() || "localhost"], queryFn: fetchHealth });
+
 
   useEffect(() => {
     const platform = getPlatform();
@@ -99,6 +103,16 @@ export function CheckPage() {
 
   async function handleFile(file: File): Promise<void> {
     setErrorMsg(null);
+    const lowerName = file.name.toLowerCase();
+    if (SPLIT_EXTS.some((ext) => lowerName.endsWith(ext))) {
+      setErrorMsg(
+        "splitNotSupported" in t.check
+          ? String(t.check.splitNotSupported)
+          : "Not supported, not checked: split app bundles (.apks, .xapk, .aab) are not supported yet. Please choose a single standard .apk file.",
+      );
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      return;
+    }
     setBusy(true);
     setStageLabel("Sending file safely to your computer...");
     try {
@@ -146,6 +160,21 @@ export function CheckPage() {
           {t.check.lead}
         </p>
       </div>
+
+      {healthQuery.data && !healthQuery.data.model_available && (
+        <div
+          role="status"
+          className="rounded-xl border p-3.5 text-sm"
+          style={{
+            backgroundColor: "var(--review-bg)",
+            borderColor: "var(--review-border)",
+            color: "var(--review-ink)",
+          }}
+        >
+          <strong>Limited check: model not loaded.</strong> Checks still run using deterministic static rules only. Run{" "}
+          <code>uv run python ml/download.py &amp;&amp; uv run python ml/prepare.py &amp;&amp; uv run python ml/train.py</code> to enable the model.
+        </div>
+      )}
 
       {/* Incoming Android Share-to-Scan confirmation card */}
       {pendingShare?.pending && !busy && (
@@ -206,7 +235,7 @@ export function CheckPage() {
         <input
           ref={fileInputRef}
           type="file"
-          accept=".apk,application/vnd.android.package-archive"
+          accept=".apk,.apks,.xapk,.aab,application/vnd.android.package-archive"
           className="hidden"
           onChange={(e) => {
             const f = e.target.files?.[0];

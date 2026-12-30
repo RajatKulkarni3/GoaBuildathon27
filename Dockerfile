@@ -6,7 +6,7 @@ RUN npm ci
 COPY frontend/ ./
 RUN npm run build
 
-# Stage 2: Slim Python 3.12 runtime (full static analysis + ML deps; non-root user)
+# Stage 2: Slim Python 3.12 runtime (non-root user, full analysis & ML dependencies)
 FROM python:3.12-slim AS runtime
 
 COPY --from=ghcr.io/astral-sh/uv:0.13.14 /uv /uvx /usr/local/bin/
@@ -14,13 +14,16 @@ COPY --from=ghcr.io/astral-sh/uv:0.13.14 /uv /uvx /usr/local/bin/
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     UV_LINK_MODE=copy \
-    FRONTEND_DIST=/app/frontend/dist
+    FRONTEND_DIST=/app/frontend/dist \
+    DATABASE_URL=sqlite:////app/data/apkrisk.db \
+    UPLOAD_DIR=/app/uploads
 
 WORKDIR /app
 
 COPY pyproject.toml uv.lock .python-version README.md LICENSE ./
 COPY backend/ ./backend/
 COPY rules/ ./rules/
+COPY ml/ ./ml/
 COPY --from=frontend-build /src/frontend/dist ./frontend/dist
 
 RUN uv sync --frozen --no-dev --extra analysis --extra ml \

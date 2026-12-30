@@ -17,6 +17,49 @@ from typing import Any
 from app.analysis.schemas import ClaimCheckResult, ExplanationOutput, Finding, ScoreBreakdown
 from app.core.config import Settings
 
+# Strict safety-claim blocklist rejecting English, Hindi, and Marathi phrases
+# that imply an app is safe, harmless, or verified genuine.
+_UNSAFE_SAFETY_CLAIM_RE = re.compile(
+    r"(?:"
+    r"\b("
+    r"safe\s+to\s+install|"
+    r"looks\s+safe|"
+    r"seems\s+safe|"
+    r"appears\s+safe|"
+    r"completely\s+safe|"
+    r"totally\s+safe|"
+    r"100%\s*safe|"
+    r"is\s+safe|"
+    r"are\s+safe|"
+    r"app\s+is\s+harmless|"
+    r"harmless|"
+    r"verified\s+genuine|"
+    r"not\s+malicious|"
+    r"no\s+risk|"
+    r"zero\s+risk|"
+    r"completely\s+fine|"
+    r"is\s+trusted|"
+    r"trusted\s+app"
+    r")\b|"
+    r"सुरक्षित\s+है|"
+    r"पूरी\s+तरह\s+सुरक्षित|"
+    r"इंस्टॉल\s+करना\s+सुरक्षित|"
+    r"हानिरहित|"
+    r"खतरा\s+नहीं|"
+    r"सुरक्षित\s+आहे|"
+    r"पूर्णपणे\s+सुरक्षित|"
+    r"धोका\s+नाही|"
+    r"निरुपद्रवी"
+    r")",
+    re.IGNORECASE,
+)
+
+
+def contains_forbidden_safety_claim(text: str) -> bool:
+    """Return True if text implies an app is safe, harmless, or verified genuine."""
+    return bool(_UNSAFE_SAFETY_CLAIM_RE.search(text))
+
+
 OFFICIAL_STORE_REMINDER = (
     "Never install apps received through WhatsApp, SMS, email, or chat links. "
     "Always install banking, government, and utility apps only from the official app store."
@@ -42,10 +85,19 @@ def _build_template_explanation(
 
     if score.band == "High risk":
         headline = "Do not install this app"
-        summary = (
-            "We found strong warning signs in this file. Installing it could put your money, "
-            "messages, or accounts at risk. Nothing was installed or run on your phone."
-        )
+        if score.forced_by_combination is not None:
+            summary = (
+                "If this arrived in a message, do not install it. "
+                "The combination of powers in this file could let it read private codes, watch your screen, "
+                "or act on your phone without asking. A small number of genuine remote-control or utility tools "
+                "also ask for the same access — only ever install such tools yourself from the official app store."
+            )
+        else:
+            summary = (
+                "If this arrived in a message, do not install it. "
+                "We found strong warning signs in this file. Installing it could put your money, "
+                "messages, or accounts at risk. Nothing was installed or run on your phone."
+            )
         if not top_reasons:
             top_reasons.append("Several high-risk capabilities were combined in this file.")
         next_steps = [
@@ -207,8 +259,8 @@ def explain_result(
 
         if not text:
             return template
-        # Safety guardrail: reject LLM output that calls the app "safe" or downplays its band
-        if _llm_violates_safety(text, score.band):
+        # Safety guardrail: reject LLM output that implies safety (EN/HI/MR) or downplays band
+        if _llm_violates_safety(text, score.band) or contains_forbidden_safety_claim(text):
             return template.model_copy(update={"provider": "gemini_fallback_template"})
 
         return template.model_copy(

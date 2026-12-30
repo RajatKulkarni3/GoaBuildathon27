@@ -66,6 +66,12 @@ def validate_apk_file(path: Path, filename: str, settings: Settings) -> Validati
         )
 
     safe_ext = os.path.splitext(filename.lower())[1]
+    if safe_ext in {".apks", ".xapk", ".aab"}:
+        raise ValidationError(
+            "Not supported, not checked: split app bundles (.apks, .xapk, .aab) are not supported yet. "
+            "Please upload a single standard .apk file.",
+            "unsupported_bundle",
+        )
     if safe_ext and safe_ext != ".apk":
         raise ValidationError(
             "This does not look like an Android app (.apk) file. Please choose a .apk file.",
@@ -82,6 +88,26 @@ def validate_apk_file(path: Path, filename: str, settings: Settings) -> Validati
         )
 
     try:
+        # Guard against NUL bytes in raw ZIP central directory filenames
+        # (Python's zipfile truncates at \x00 on read; bounded tail read avoids buffering 100 MB in RAM).
+        with path.open("rb") as fh:
+            tail_len = min(file_size, 8 * 1024 * 1024)
+            fh.seek(file_size - tail_len)
+            raw_tail = fh.read(tail_len)
+        pos = 0
+        while True:
+            idx = raw_tail.find(b"PK\x01\x02", pos)
+            if idx == -1 or idx + 46 > len(raw_tail):
+                break
+            fname_len = int.from_bytes(raw_tail[idx + 28 : idx + 30], "little")
+            raw_fname = raw_tail[idx + 46 : idx + 46 + fname_len]
+            if b"\x00" in raw_fname:
+                raise ValidationError(
+                    "This file contains unsafe folder paths and was stopped for safety.",
+                    "path_traversal",
+                )
+            pos = idx + 46 + fname_len
+
         with zipfile.ZipFile(path, "r") as zf:
             infos = zf.infolist()
             entry_count = len(infos)
@@ -101,13 +127,26 @@ def validate_apk_file(path: Path, filename: str, settings: Settings) -> Validati
             has_manifest = False
             dex_count = 0
             native_lib_count = 0
+            seen_names: set[str] = set()
             chunk_size = 64 * 1024
 
             for info in infos:
+                # Inspect raw entry filename bytes (defeats parsers that truncate at NUL)
                 if _is_unsafe_zip_path(info.filename):
                     raise ValidationError(
                         "This file contains unsafe folder paths and was stopped for safety.",
                         "path_traversal",
+                    )
+                if info.filename in seen_names:
+                    raise ValidationError(
+                        "This file contains duplicate inner entries and was stopped for safety.",
+                        "duplicate_entry",
+                    )
+                seen_names.add(info.filename)
+                if info.flag_bits & 0x1:
+                    raise ValidationError(
+                        "This file contains password-protected inner entries that cannot be inspected safely.",
+                        "encrypted_entry",
                     )
                 if info.file_size < 0 or info.compress_size < 0:
                     raise ValidationError(
@@ -143,7 +182,25 @@ def validate_apk_file(path: Path, filename: str, settings: Settings) -> Validati
                 elif lower_name.startswith("lib/") and lower_name.endswith(".so"):
                     native_lib_count += 1
 
-            # Verify archive structure before streaming decompression
+            # Detect renamed split-APK bundles (.apks / .xapk / .aab renamed to .apk) before returning any verdict
+            lower_entries = {info.filename.lower() for info in infos}
+            has_split_bundle_marker = (
+                "base/manifest/androidmanifest.xml" in lower_entries
+                or "bundleconfig.pb" in lower_entries
+                or (
+                    "base.apk" in lower_entries
+                    and any(n.endswith(".apk") and n != "base.apk" for n in lower_entries)
+                )
+            )
+            if has_split_bundle_marker:
+                raise ValidationError(
+                    "Not supported, not checked: this file is a split app bundle (.apks/.xapk/.aab), "
+                    "not a single standalone .apk.",
+                    "unsupported_bundle",
+                )
+
+            # Verify archive central directory/CRC integrity lightly and guard against false declared sizes
+
             if not has_manifest:
                 raise ValidationError(
                     "This file is a ZIP archive, not an Android app (AndroidManifest.xml is missing).",

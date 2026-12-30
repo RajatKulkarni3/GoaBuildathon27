@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import hashlib
 import secrets
+import time
+from collections import defaultdict, deque
 from datetime import UTC, datetime, timedelta
 
 from fastapi import Depends, HTTPException, Request, status
@@ -12,6 +14,30 @@ from sqlmodel import Session, select
 from app.core.config import get_settings
 from app.db.models import AuthToken, PairingCode
 from app.db.session import get_session
+
+# Sliding-window rate limit for pairing code exchange attempts per client IP
+_PAIRING_ATTEMPTS: dict[str, deque[float]] = defaultdict(deque)
+PAIRING_RATE_LIMIT_MAX = 5
+PAIRING_RATE_LIMIT_WINDOW_SECONDS = 60.0
+
+
+def reset_pairing_rate_limit() -> None:
+    """Clear in-memory pairing rate-limit state (used by tests)."""
+    _PAIRING_ATTEMPTS.clear()
+
+
+def check_pairing_rate_limit(client_key: str) -> None:
+    now = time.monotonic()
+    bucket = _PAIRING_ATTEMPTS[client_key]
+    cutoff = now - PAIRING_RATE_LIMIT_WINDOW_SECONDS
+    while bucket and bucket[0] < cutoff:
+        bucket.popleft()
+    if len(bucket) >= PAIRING_RATE_LIMIT_MAX:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many pairing attempts. Wait one minute before trying again.",
+        )
+    bucket.append(now)
 
 
 def _hash_secret(raw: str) -> str:

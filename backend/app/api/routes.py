@@ -54,6 +54,7 @@ from app.api.schemas import (
 from app.core.config import get_settings
 from app.core.helplines import get_helpline, list_helplines
 from app.core.security import (
+    check_pairing_rate_limit,
     create_pairing_code,
     exchange_pairing_code,
     require_wifi_auth,
@@ -566,9 +567,13 @@ def create_pairing(
 
 @router.post("/pairing/exchange", response_model=PairingExchangeResponse, tags=["pairing"])
 def exchange_pairing(
-    payload: PairingExchangeRequest, session: Session = Depends(get_session)
+    request: Request,
+    payload: PairingExchangeRequest,
+    session: Session = Depends(get_session),
 ) -> PairingExchangeResponse:
-    """Exchange a single-use pairing code for a revocable bearer token."""
+    """Exchange a single-use pairing code for a revocable bearer token (rate-limited)."""
+    client_host = request.client.host if request.client else "unknown"
+    check_pairing_rate_limit(client_host)
     raw_token, token_id = exchange_pairing_code(session, payload.code, payload.device_label)
     return PairingExchangeResponse(
         token=raw_token,

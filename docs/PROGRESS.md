@@ -1,6 +1,24 @@
 # Vigil (APK Risk Analyser) — Progress Log
 
-Last updated: 2026-12-30
+Last updated: 2026-12-30 (branch `hardening`)
+
+## Latest Pushed Additions (`hardening` — not merged to `main`)
+- Committed unchanged 30-APK official F-Droid baseline in [BENIGN_EVAL.md](BENIGN_EVAL.md) (`8becaa8`: **26/30** `No major indicators found`, **4/30** `High risk`, median `7.84s`).
+- Exact hidden-payload inspection:
+  - `org.koreader.launcher.fdroid`: `assets/module/koreader.7z` (`377abcaf271c0004`, entropy `7.997`, `partial=False`) — genuine 19.8 MB 7-Zip archive, kept flagged.
+  - `org.localsend.localsend_app` & `dev.imranr.obtainium.fdroid`: `assets/flutter_assets/NOTICES.Z` (`1f8b080000000000`, entropy `7.995`/`7.994`, `partial=False`) — standard gzip magic bytes; fixed generally in `deep_analysers.py` (`not magic_hex.startswith("1f8b")`), keeping disguised DEX/APK checks running first across excluded extensions.
+- Added inert `aapt2` fixture APK tests (`test_fixture_apks.py`: 6/6 critical combos verified via real upload pipeline; rules decided all 6), server/client/Android split-package rejection (`.apks`/`.xapk`/`.aab` + renamed bundles), and 100% statement & branch coverage across `claims.py`, `scorer.py`, `validator.py`, and `security.py` (**282/282 stmts, 120/120 branches**).
+- Added Hindi & Marathi primary-path offline translations (`hi.ts`, `mr.ts`, native-speaker review banner, extended safety-claim filter), local PNG warning card (`warningCard.ts` with bundled `Noto Sans Devanagari` OFL + `@capacitor/filesystem`/`@capacitor/share`, offered only on `High risk`/`Needs review`), model-missing `"Limited check: model not loaded."` copy, Android Wi-Fi mode marked unsupported, `JUDGE_QA.md`, offline `DEMO.md`, `scripts/build_demo_fixture.py`, and `scripts/demo_preflight.py`.
+- Verification: `70/70` pytest, `282/282` stmts / `120/120` branches (`100%`), `6/6` mutants killed, `16/16` Vitest, `4/4` Playwright + axe WCAG AA, `make android-debug` `BUILD SUCCESSFUL`.
+- **Untested / canceled:** 3-app rerun + 15 new F-Droid holdout evaluation (`task-462`) was canceled by server restart before completing (no `benign_holdout_15.json` written). Physical phone test, 3-person user test, Docker runtime, and GitHub Actions CI check remain pending.
+
+## Hardening Run Summary (`hardening` branch — not merged to `main`)
+- Wrote [AUDIT.md](AUDIT.md) and [TEST_REPORT.md](TEST_REPORT.md).
+- Hardened `validator.py` (encrypted/duplicate/spoofed-size/raw-NUL checks), `extractor.py` (process-group kill, stdout cap, prioritized API list, `/system/` command matching), `pipeline.py` & `main.py` (startup cleanup, stuck job recovery, delete-mid-run guard, Host/Origin CSRF & DNS-rebinding defence), `scorer.py` (`NaN` sanitization), `model_runner.py` (version/schema/NaN fail-closed), `explainer.py` (widened safety filter), `security.py` (pairing rate limit), `Dockerfile` & `docker-compose.yml`.
+- Built streaming `MainActivity.java` `ACTION_SEND` share-to-scan bridge with cache cleanup and local `QrCodeSvg.tsx` for Wi-Fi pairing.
+- Tested 2 real official F-Droid benign APKs (`markor` & `fdroid`): caught and fixed `.woff` high-entropy false positive (`markor` dropped from `High risk 70.0` → `No major indicators found 13.2`).
+- Verification: `55/55` pytest (3x, **90%** line+branch coverage, `scorer.py` **100%/100%**, **6/6** mutants killed), `202/202` feature parity, `0` train/val/test leakage, `10/10` Vitest (3x), `4/4` Playwright + axe WCAG AA (3x), `make android-debug` green.
+
 
 ## Done
 - **Docs & Rules:** Synced `docs/MASTER_PROMPT.md`, `docs/SPEC.md`, `.agents/AGENTS.md`, `AGENTS.md`.
