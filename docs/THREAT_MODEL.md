@@ -15,7 +15,7 @@
 
 ## 3. Network Exposure & Wi-Fi Mode
 - **Default (USB mode):** server binds to `127.0.0.1:8000` only; phone uses `adb reverse tcp:8000 tcp:8000`. Container runs non-root.
-- **Opt-in Wi-Fi mode (`WIFI_MODE=true`):** every `/api/*` endpoint except pairing requires a revocable bearer token exchanged from a short-lived (`180s`), single-use pairing code created only on localhost.
+- **Opt-in Wi-Fi mode (`WIFI_MODE=true`):** every `/api/*` endpoint except pairing requires a revocable bearer token exchanged from a short-lived (`180s`), single-use pairing code created only on localhost. **Android Wi-Fi mode is explicitly unsupported** because `network_security_config.xml` intentionally restricts cleartext HTTP to `localhost` and `127.0.0.1` only; cleartext LAN traffic is never enabled.
 - **Known residual risk:** without HTTPS/TLS, HTTP traffic and bearer tokens on local Wi-Fi could be sniffed by others on the same network. UI and API responses explicitly warn **trusted networks only**.
 
 ## 4. Dynamic Sandbox Lab (P3 — Disabled by Default)

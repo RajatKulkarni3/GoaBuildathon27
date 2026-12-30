@@ -4,7 +4,7 @@
 
 ## Automated Checks Run
 - [x] `AndroidManifest.xml` adds `ACTION_SEND` share-to-scan intent filter for `application/vnd.android.package-archive` without requesting `REQUEST_INSTALL_PACKAGES`.
-- [x] `network_security_config.xml` restricts cleartext HTTP to `localhost` and `127.0.0.1` only.
+- [x] `network_security_config.xml` restricts cleartext HTTP to `localhost` and `127.0.0.1` only (**Android Wi-Fi mode is unsupported**; use USB mode via `./scripts/connect-usb.sh`).
 - [x] `make android-debug` builds `frontend/android/app/build/outputs/apk/debug/app-debug.apk`.
 - [x] Playwright mobile viewport (`390×844`) layout check passed.
 
